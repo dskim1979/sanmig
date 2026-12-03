@@ -92,6 +92,8 @@
     const keysUse = new Set(), keysFree = new Set();
     for (const h of A.hosts) for (const d of Object.values(h.disks)) {
       if ((d.status && d.status !== 'Available') || !S.isSan(d.storage)) continue;
+      // a vSCSI client disk is not a storage of its own: its side follows the VIOS backing LUN
+      if (d.storage === 'vscsi') continue;
       if (d.use && !staged(A, d)) keysUse.add(d.storage); else keysFree.add(d.storage);
     }
     const parseList = (x) => (Array.isArray(x) ? x : String(x || '').split(/[,\s]+/)).filter(Boolean);
@@ -379,7 +381,9 @@
       for (const hn of u.hosts) {
         const oldName = it.names[hn];
         if (!oldName) continue;
-        const f = freeOn(N, hn);
+        // same attachment as the old disk: a vSCSI disk is replaced by a vSCSI disk, a direct (FC/NPIV) one by a direct one
+        const od = A.by[hn] && A.by[hn].disks[oldName];
+        const f = N.members.find((m) => m.host === hn && !m.d.use && m.d.status !== 'Defined' && !!m.d.virtual === !!(od && od.virtual));
         if (f) { names[hn] = f.disk; continue; }
         const back = viosOf(hn, oldName);
         if (back) {
@@ -417,10 +421,15 @@
       for (const { u, it } of todo) {
         const cands = newLuns.filter((N) => !used.has(N.id) && (!exact || N.sizeMB === it.lun.sizeMB))
           .sort((a, b) => (a.sizeMB || 0) - (b.sizeMB || 0) || S.natCmp(a.label, b.label));
+        // prefer a LUN the host already sees (e.g. already mapped through the VIOS) over one that still needs mapping
+        let best = null;
         for (const N of cands) {
           const r = fits(u, it, N);
-          if (r) { setPair(it, N, r, false); used.add(N.id); break; }
+          if (!r) continue;
+          if (!r.vmap.length) { best = { N, r }; break; }
+          if (!best) best = { N, r };
         }
+        if (best) { setPair(it, best.N, best.r, false); used.add(best.N.id); }
       }
     }
     // placeholders

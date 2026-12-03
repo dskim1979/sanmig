@@ -265,7 +265,7 @@ footer{margin-top:36px;color:var(--mut);font-size:12px;border-top:1px solid var(
     b.push('<div class="card"><table id="luntab"><tr><th class="n">#</th><th>용도</th><th>기존 LUN</th><th class="n">기존 크기</th><th class="n">신규 크기(이상)</th><th>매핑 대상 (WWPN)</th><th>상태</th></tr>' +
       P.lunReq.map((r, i) => `<tr><td class="n">${i + 1}</td><td class="small">${e(r.purpose)}</td><td class="mono small">${e(r.oldStorage)}<br>${e(r.oldSerial)}</td><td class="n">${fmt(r.oldSize)}</td><td class="n">${fmt(r.newSize)}</td>
 <td class="mono small">${r.mapTo.map((h) => e(h) + (r.wwpns[h] && r.wwpns[h].length ? ': ' + e(r.wwpns[h].join(', ')) : '')).join('<br>')}</td>
-<td class="small">${r.status === 'ok' ? badge('할당됨', 'ok') + '<br>' + e(r.newNames) + (r.newRealSize ? '<br>' + fmt(r.newRealSize) : '') : badge('요청 필요', 'warn')}</td></tr>`).join('') + '</table></div>');
+<td class="small">${r.status === 'ok' ? badge('할당됨', 'ok') + '<br>' + e(r.newNames) + (r.newRealSize ? '<br>' + fmt(r.newRealSize) : '') : r.status === 'hold' ? badge('보류 (클라이언트 수집 필요)', 'warn') : badge('요청 필요', 'warn')}</td></tr>`).join('') + '</table></div>');
     if (A.spare.length) b.push(`<p class="small mut">참고: 아무 데도 쓰이지 않는 기존 스토리지 LUN — ${e(A.spare.map((s) => s.where + ' (' + fmt(s.sizeMB) + ')').join(', '))}</p>`);
 
     // ---- risks

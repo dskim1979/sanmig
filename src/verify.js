@@ -12,7 +12,11 @@
     const V = { A0, A1, checks: [], objects: [], newErr: [], summary: {} };
     const oldIds = new Set();
     for (const L of A0.luns) if (L.side === 'old') for (const m of L.members) m.d.ids.forEach((x) => oldIds.add(x));
-    const isOld = (d) => !!d && d.ids.some((x) => oldIds.has(x));
+    // LUNs this migration deliberately leaves alone: VIOS mappings whose client LPAR was not collected
+    const heldIds = new Set();
+    for (const u of A0.units) if (u.kind === 'vios-map') for (const it of u.items) for (const m of it.lun.members) m.d.ids.forEach((x) => heldIds.add(x));
+    const isHeld = (d) => !!d && d.ids.some((x) => heldIds.has(x));
+    const isOld = (d) => !!d && d.ids.some((x) => oldIds.has(x)) && !isHeld(d);
     const newKeys = new Set(A0.newKeys);
     const after = {};
     for (const h of afterHosts) after[h.name] = h;
@@ -33,10 +37,16 @@
       // ---- old disks gone, devices healthy
       const left = Object.values(h1.disks).filter((d) => isOld(d));
       C(h0.name, '디스크', '기존 스토리지 디스크 제거', left.length ? 'fail' : 'ok', left.length ? '남아 있음: ' + left.map((d) => d.name + (d.use ? ' (사용 중: ' + useText(d.use) + ')' : '')).join(', ') : '기존 스토리지 LUN이 보이지 않습니다.');
+      const held = Object.values(h1.disks).filter((d) => isHeld(d));
+      if (held.length) C(h0.name, '디스크', '이번에 옮기지 않은 기존 LUN', 'warn', held.map((d) => d.name + (d.use ? ' (' + useText(d.use) + ')' : '')).join(', ') + ' — 클라이언트 LPAR 수집 자료가 없어 계획에서 제외했습니다. 해당 LPAR도 collect.sh로 수집해 따로 이관하세요.');
       const bad = Object.values(h1.disks).filter((d) => d.status && d.status !== 'Available');
       if (bad.length) C(h0.name, '디스크', 'Defined/Missing 장치', 'warn', bad.map((d) => d.name + '=' + d.status).join(', ') + ' — rmdev -dl로 정리하세요.');
       const bp = Object.values(h1.disks).filter((d) => d.paths.some((p) => p.status !== 'Enabled'));
       C(h0.name, '경로', '모든 경로 Enabled', bp.length ? 'warn' : 'ok', bp.length ? bp.map((d) => d.name + ': ' + d.paths.filter((p) => p.status !== 'Enabled').map((p) => p.parent + '=' + p.status).join(',')).join('; ') : '');
+      // vSCSI: the new disks must keep as many VIOS paths as the old ones had
+      const vp0 = Math.max(0, ...Object.values(h0.disks).filter((d) => d.virtual && d.use).map((d) => d.paths.length));
+      const vlow = Object.values(h1.disks).filter((d) => d.virtual && d.use && !isOld(d) && d.paths.length < vp0);
+      if (vlow.length) C(h0.name, '경로', 'vSCSI 이중화 유지', 'fail', vlow.map((d) => `${d.name}: 경로 ${d.paths.length}개 (이관 전 ${vp0}개)`).join(', ') + ' — 다른 VIOS에서도 신규 LUN을 매핑(mkvdev)하세요.');
       const single = Object.values(h1.disks).filter((d) => !isOld(d) && d.use && S.isSan(d.storage) && !d.virtual && d.paths.length && d.paths.filter((p) => p.status === 'Enabled').length < 2);
       if (single.length) C(h0.name, '경로', '신규 디스크 다중 경로', 'warn', single.map((d) => d.name).join(', ') + ' 경로 1개 이하');
 
@@ -169,8 +179,9 @@
           const a = v1.vhosts[vh.name];
           const n0 = vh.vtds.length, n1 = a ? a.vtds.length : 0;
           const oldB = a ? a.vtds.filter((t) => isOld(h1.disks[t.backing])) : [];
-          C(h0.name, 'VIOS', `${vh.name} (클라이언트 ${vh.clientId})`, !a || n1 < n0 || oldB.length ? 'fail' : 'ok',
-            a ? `VTD ${n0} → ${n1}` + (oldB.length ? ' — 기존 스토리지 백엔드: ' + oldB.map((t) => t.vtd + '=' + t.backing).join(', ') : '') : 'vhost가 없습니다.');
+          const heldB = a ? a.vtds.filter((t) => isHeld(h1.disks[t.backing])) : [];
+          C(h0.name, 'VIOS', `${vh.name} (클라이언트 ${vh.clientId})`, !a || n1 < n0 || oldB.length ? 'fail' : heldB.length ? 'warn' : 'ok',
+            a ? `VTD ${n0} → ${n1}` + (oldB.length ? ' — 기존 스토리지 백엔드: ' + oldB.map((t) => t.vtd + '=' + t.backing).join(', ') : '') + (heldB.length ? ' — 이관 대상 아님(클라이언트 수집 없음): ' + heldB.map((t) => t.vtd + '=' + t.backing).join(', ') : '') : 'vhost가 없습니다.');
         }
         for (const n of h0.vios.npiv) {
           const m = v1.npiv.find((x) => x.vfchost === n.vfchost);

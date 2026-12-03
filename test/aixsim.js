@@ -11,6 +11,7 @@ const hex = (n, w) => n.toString(16).padStart(w, '0');
 const FAM = {
   'ds8k-sdd': { desc: 'IBM MPIO FC 2107', pcm: 'PCM/friend/sddpcm', alg: 'load_balance', qd: 20, reserve: 'no_reserve', sdd: true, type: '2107900', loc: '04-00-02' },
   'svc-sdd': { desc: 'IBM MPIO FC 2145', pcm: 'PCM/friend/sddpcm', alg: 'load_balance', qd: 20, reserve: 'no_reserve', sdd: true, type: '2145', loc: '04-00-02' },
+  ds8k: { desc: 'MPIO IBM 2107 FC Disk', pcm: 'PCM/friend/aixmpiods8k', alg: 'shortest_queue', qd: 20, reserve: 'no_reserve', vendor: 'IBM', product: '2107900', loc: '04-00-02' },
   svc: { desc: 'MPIO IBM 2145 FC Disk', pcm: 'PCM/friend/fcpother', alg: 'shortest_queue', qd: 20, reserve: 'no_reserve', vendor: 'IBM', product: '2145', loc: '04-00-02' },
   hitachi: { desc: 'Hitachi MPIO Disk', pcm: 'PCM/friend/fcpother', alg: 'round_robin', qd: 32, reserve: 'no_reserve', vendor: 'HITACHI', product: 'OPEN-V', loc: '04-00-02' },
   emc: { desc: 'EMC Symmetrix FCP MPIO VRAID', pcm: 'PCM/friend/fcpother', alg: 'round_robin', qd: 32, reserve: 'single_path', vendor: 'EMC', product: 'SYMMETRIX', loc: '04-00-02' },
@@ -24,7 +25,7 @@ const FAM = {
 function ident(fam, seed) {
   const s = hex(seed, 6).toUpperCase();
   switch (fam) {
-    case 'ds8k-sdd': return { serial: '75ABC11' + s.slice(2), uid: '200B75ABC11' + s.slice(2) + '07210790003IBMfcp' };
+    case 'ds8k-sdd': case 'ds8k': return { serial: '75ABC11' + s.slice(2), uid: '200B75ABC11' + s.slice(2) + '07210790003IBMfcp' };
     case 'svc': case 'svc-sdd': { const n = '600507680C8100D088000000000' + s.slice(1); return { serial: n, uid: '33213' + n + '04214503IBMfcp' }; }
     case 'hitachi': { const n = '60060E8012A6C4005040' + s + '000000'; return { serial: n, uid: '240C50' + n + '07OPEN-V07HITACHIfcp' }; }
     case 'emc': { const n = '6000097000019780012353303031' + s.slice(2); return { serial: n, uid: '352136' + n + '0AVRAID03EMCfcp' }; }

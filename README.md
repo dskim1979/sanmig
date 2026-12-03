@@ -227,7 +227,9 @@ npm run build
 npm run fixtures
 ```
 
-- `npm test`: 환경별 파싱·분석·계획·검증 테스트, 지저분한 붙여넣기, collect.sh 조회 전용 검사
+- `npm test`: 환경별 파싱·분석·계획·검증 테스트, 지저분한 붙여넣기, collect.sh 조회 전용 검사, 런북 시뮬레이터
+- `node test/runsim-all.js [-v]`: 런북을 처음부터 끝까지 가상 환경에서 실행하고 결과를 보여 줍니다 (아래 참고)
+- `node test/runsim-mutants.js`: 런북을 일부러 망가뜨려 시뮬레이터가 잡아내는지 확인합니다
 - `npm run build`: `dist/sanmig.html`, `dist/sanmig.xlsm`, `docs/samples/*`를 다시 만듭니다
 - `npm run fixtures`: `test/scenarios.js`를 고친 뒤 예제 입력 파일을 다시 만듭니다
 - 절차서 PPT 다시 만들기: `npm install --no-save pptxgenjs && node tools/make-deck.js` (이 스크립트에만 pptxgenjs가 필요합니다)
@@ -236,6 +238,17 @@ npm run fixtures
 
 - `dist/sanmig.html`: 엔진에 `collect.sh`와 예제를 더해 `src/app.html`에 넣은 한 파일
 - `dist/sanmig.xlsm`: 엔진에 `src/excel/runner.js`를 더해 숨김 시트에 넣고, `src/excel/sanmig.bas` 매크로를 붙인 파일
+
+### 런북 시뮬레이터
+
+`test/runsim.js`는 가상 SAN과 AIX·VIOS·GPFS·ASM·PowerHA를 흉내 내어, 런북 명령을 사람이 하듯 한 줄씩 실행합니다.
+
+- 실제 AIX가 거부할 명령을 오류로 냅니다. 예: PP 한도를 넘는 `extendvg`, LV가 남은 디스크의 `reducevg`, 사용 중 장치의 `rmdev`, hd5가 없는 디스크의 `bosboot`, 사용 중인 NSD의 `mmdelnsd`, padmin 셸에 없는 명령.
+- 단계마다 데이터를 읽을 수 있는 사본이 남아 있는지 확인합니다. 마지막에는 부팅 디스크, 기존 LUN이 남았는지, 이중화가 유지됐는지 확인합니다.
+- `<NEW:...>` 자리를 만나면 런북 안내대로 다시 수집하고 계획을 다시 만든 뒤 이어서 실행합니다.
+- 실행이 끝나면 이관 전·후 수집 결과를 엔진의 사후 검증에 넣어 "완료"인지 봅니다.
+
+시뮬레이터는 명령의 의미를 흉내 낼 뿐 실제 AIX는 아닙니다. 실제 서버에서는 반드시 시험용 LUN으로 한 번 더 확인하세요.
 
 엑셀 파일은 외부 라이브러리 없이 `src/xlsx.js`가 만들고, 매크로 묶음(vbaProject.bin)은 `tools/vba.js`가 MS-OVBA/MS-CFB 형식으로 만듭니다.
 실제 AIX 장비 없이 `test/aixsim.js`가 만든 가상 출력으로 검증했으므로, 처음 쓸 때는 실제 서버 한 대의 결과로 보고서를 열어 보고 디스크 짝과 명령을 직접 확인해 주세요.

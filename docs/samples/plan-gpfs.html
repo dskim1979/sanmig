@@ -459,8 +459,15 @@ rmdev -dl hdisk8</pre></div>
 <details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">cfgmgr<span class="c">   # 스토리지 매핑 해제 전이면 다시 인식</span></pre></div></details></div>
 <div class="step" data-host="스토리지/SAN" data-phase="4" data-no="4-6" data-runas="스토리지 담당">
 <div class="h"><span class="no">4-6</span><span class="title">기존 LUN 매핑 해제</span><span class="who">스토리지/SAN · 스토리지 담당</span></div>
-<div class="why">모든 서버에서 기존 디스크를 지운 뒤에 해제합니다. 바로 지우지 말고 합의한 보존 기간 동안 LUN을 남겨 두면 최후의 되돌리기 수단이 됩니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main"><span class="c"># 요청서 표의 &quot;기존 LUN&quot; 일련번호 기준으로 호스트 매핑 해제 → 보존 기간 후 LUN 삭제</span></pre></div>
-<div class="small"><b>확인</b><ul><li>스토리지 쪽 매핑 해제 목록 = 요청서의 기존 LUN 목록</li></ul></div>
+<div class="why">모든 서버에서 기존 디스크를 지운 뒤에 해제합니다. 바로 지우지 말고 합의한 보존 기간 동안 LUN을 남겨 두면 최후의 되돌리기 수단이 됩니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main"><span class="c"># 매핑 해제 대상: 기존 LUN 7개 (호스트 매핑 해제 → 합의한 보존 기간 후 LUN 삭제)</span>
+<span class="c">#   해제: 60060E8012A6C4005040003007000000  1 GB  (gpfsn1:hdisk7, gpfsn2:hdisk8)</span>
+<span class="c">#   해제: 60060E8012A6C4005040003001000000  500 GB  (gpfsn1:hdisk1, gpfsn2:hdisk2)</span>
+<span class="c">#   해제: 60060E8012A6C4005040003002000000  500 GB  (gpfsn1:hdisk2, gpfsn2:hdisk3)</span>
+<span class="c">#   해제: 60060E8012A6C4005040003003000000  500 GB  (gpfsn1:hdisk3, gpfsn2:hdisk4)</span>
+<span class="c">#   해제: 60060E8012A6C4005040003004000000  500 GB  (gpfsn1:hdisk4, gpfsn2:hdisk5)</span>
+<span class="c">#   해제: 60060E8012A6C4005040003005000000  1 TB  (gpfsn1:hdisk5, gpfsn2:hdisk6)</span>
+<span class="c">#   해제: 60060E8012A6C4005040003006000000  1 TB  (gpfsn1:hdisk6, gpfsn2:hdisk7)</span></pre></div>
+<div class="small"><b>확인</b><ul><li>스토리지 쪽 매핑 해제 목록 = 위 &quot;해제&quot; 목록 (유지 목록은 건드리지 않음)</li></ul></div>
 <details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">LUN을 지우기 전이면: 같은 LUN을 같은 호스트에 다시 매핑 → cfgmgr (VIOS는 cfgdev) → 위 4단계를 거꾸로 (extendvg/mirrorvg 등)</pre></div></details></div>
 <div class="step" data-host="gpfsn1" data-phase="4" data-no="4-7" data-runas="root">
 <div class="h"><span class="no">4-7</span><span class="title">매핑 해제 후 장치 재확인</span><span class="who">gpfsn1 · root</span></div>

@@ -3,7 +3,11 @@
 // 'before' = new LUNs not yet presented, 'after' = migration finished,
 // 'after-bad' = migration with leftovers (for verify tests).
 'use strict';
-const { bundle, mkDisk, ident } = require('./aixsim');
+const aix = require('./aixsim');
+const { mkDisk, ident } = aix;
+// specs(): capture the host specs instead of rendering text (used by the runbook simulator)
+let capture = null;
+const bundle = (h) => { if (capture) { capture.push(JSON.parse(JSON.stringify(h))); return ''; } return aix.bundle(h); };
 
 const rootLVs = (pp = 128) => [
   { name: 'hd5', type: 'boot', lps: 1, mount: 'N/A' },
@@ -290,4 +294,89 @@ function vios(stage) {
   return v.join('\n');
 }
 
-module.exports = { lvm, gpfs, oracle, powerha, vios };
+// ===================================================================== 6. modelled on a real site (anonymised)
+// Pure -> Pure (same model, so "unused disk = new LUN"), LPAR rootvg on vSCSI from two VIOS,
+// data VGs + directly attached GPFS NSDs over NPIV, 3 tiebreaker NSDs, failure group -1, one old
+// free NSD, a 4-node GPFS cluster of which only this node is collected, VIOS with empty vhosts,
+// uncollected vSCSI clients, a dead disk (all paths failed) and an unused disk that has a PVID.
+// stage: 'ready' (both VIOS collected) | 'ready-1vios' (only viosA collected, like the real test)
+function site(stage) {
+  const one = stage === 'ready-1vios';
+  const pure = (s) => ident('pure', s).uid;
+  const out = [];
+  const OLD = { root: 0xB001, app1: 0xB002, app2: 0xB003, batch: 0xB004, log1: 0xB005, log2: 0xB006, sdata: 0xB007, fbak: 0xB008, nsd1: 0xB011, nsd2: 0xB012, tb1: 0xB021, tb2: 0xB022, tb3: 0xB023, pnsd: 0xB031, other3: 0xB041, other4: 0xB042 };
+  // ---- VIOS pair
+  for (const [vn, vid, slot] of [['viosA', 1, 43], ['viosB', 2, 44]]) {
+    if (one && vn === 'viosB') continue;
+    const disks = [mkDisk({ name: 'hdisk0', fam: 'sas', size: 571250, pvid: '00f1e2d3aa0' + vid + '0001' })];
+    disks.push(mkDisk({ name: 'hdisk2', fam: 'pure', seed: OLD.other3, size: 102400, pvid: '00f1e2d3cc000003', reserve: 'no_reserve' }));
+    disks.push(mkDisk({ name: 'hdisk4', fam: 'pure', seed: OLD.other4, size: 102400, pvid: '00f1e2d3cc000004', reserve: 'no_reserve' }));
+    disks.push(mkDisk({ name: 'hdisk14', fam: 'pure', seed: OLD.root, size: 102400, pvid: '00f1e2d30000a001', reserve: 'no_reserve' }));
+    // new LUN for the LPAR rootvg (same storage model)
+    disks.push(mkDisk({ name: 'hdisk36', fam: 'pure', seed: 0xC001, size: 102400 }));
+    // a disk with a PVID that nobody uses, and a dead disk
+    disks.push(mkDisk({ name: 'hdisk40', fam: 'pure', seed: 0xC0F0, size: 51200, pvid: '00f1e2d30000a0ff' }));
+    disks.push(mkDisk({ name: 'hdisk45', fam: 'pure', seed: 0xC0F1, size: 51200, pathState: ['Failed', 'Failed'] }));
+    out.push(bundle({
+      name: vn, role: 'vios', lparId: vid, oslevel: '7200-05-10-2420', ioslevel: '3.1.4.21', ip: '192.0.2.' + (10 + vid),
+      lslpp: ['devices.fcp.disk.rte:7.2.5.200', 'devices.fcp.disk.pure.flasharray.mpio.rte:1.0.0.10'],
+      disks, boot: 'hdisk0', vgs: [{ name: 'rootvg', pp: 512, pvs: ['hdisk0'], lvs: withPv(rootLVs(512), 'hdisk0') }],
+      vios: {
+        vhosts: [
+          { name: 'vhost0', slot: 3, client: 3, vtds: [] }, { name: 'vhost1', slot: 4, client: 4, vtds: [] },
+          { name: 'vhost21', slot: 30, client: 3, vtds: [{ vtd: 'vtscsi0', lun: '8100000000000000', backing: 'hdisk2' }] },
+          { name: 'vhost23', slot: 32, client: 4, vtds: [{ vtd: 'vtscsi2', lun: '8100000000000000', backing: 'hdisk4' }] },
+          { name: 'vhost' + slot, slot: 60 + vid, client: 7, vtds: [{ vtd: 'vtscsi22', lun: '8100000000000000', backing: 'hdisk14' }] },
+        ],
+        npiv: [{ vfchost: 'vfchost0', slot: 57, client: 8, name: 'testlpar8', fc: 'fcs0', cfc: 'fcs1' }],
+      },
+    }));
+  }
+  // ---- the LPAR
+  const disks = [
+    mkDisk({ name: 'hdisk0', fam: 'vscsi', backUid: pure(OLD.root), size: 102400, pvid: '00f1e2d30000a001' }),
+    mkDisk({ name: 'hdisk1', fam: 'vscsi', size: 30720, seed: 0x77 }),
+  ];
+  const sz = { app1: 102400, app2: 102400, batch: 204800, nsd1: 512000, nsd2: 512000, tb1: 1024, tb2: 1024, tb3: 1024, log1: 51200, sdata: 204800, fbak: 512000, log2: 51200, pnsd: 102400 };
+  const names = ['app1', 'app2', 'batch', 'nsd1', 'nsd2', 'tb1', 'tb2', 'tb3', 'log1', 'sdata', 'fbak', 'log2', 'pnsd'];
+  const pv = { app1: '00f1e2d30000a002', app2: '00f1e2d30000a003', batch: '00f1e2d30000a004', log1: '00f1e2d30000a005', sdata: '00f1e2d30000a006', fbak: '00f1e2d30000a007', log2: '00f1e2d30000a008' };
+  const nsdName = { nsd1: 'NSD001', nsd2: 'NSD002', tb1: 'TIE_NSD001', tb2: 'TIE_NSD002', tb3: 'TIE_NSD003', pnsd: 'pnsd014' };
+  const dev = {};
+  names.forEach((k, i) => {
+    const n = 'hdisk' + (i + 2);
+    dev[k] = n;
+    disks.push(mkDisk({ name: n, fam: 'pure', seed: OLD[k], size: sz[k], pvid: pv[k] || null, vgCol: nsdName[k] || null }));
+  });
+  // new LUNs, already presented (same model, no PVID)
+  let k = 15;
+  for (const x of names.filter((n) => n !== 'pnsd')) disks.push(mkDisk({ name: 'hdisk' + k++, fam: 'pure', seed: 0xC100 + k, size: sz[x] }));
+  const nodes = [{ name: 'oms01', ip: '192.0.2.19' }, { name: 'ftp01', ip: '192.0.2.21' }, { name: 'etcdev', ip: '192.0.2.16' }, { name: 'krx01', ip: '192.0.2.22' }];
+  const nsds = Object.entries(nsdName).map(([key, nm]) => ({ name: nm, fs: /^nsd/.test(key) ? 'gdata' : null, servers: null, vol: '0A0A01AB00C0FF' + (0xA2 + names.indexOf(key)).toString(16).toUpperCase(), dev: { etcdev: dev[key] } }));
+  out.push(bundle({
+    name: 'etcdev', lparId: 7, oslevel: '7300-02-02-2420', ip: '192.0.2.16', vscsiClient: true,
+    adapters: [{ name: 'vscsi2', desc: 'Virtual SCSI Client Adapter' }, { name: 'vscsi3', desc: 'Virtual SCSI Client Adapter' },
+      { name: 'fcs0', desc: 'Virtual Fibre Channel Client Adapter', wwpn: 'C050760A1B2C0070', virtual: true }, { name: 'fcs1', desc: 'Virtual Fibre Channel Client Adapter', wwpn: 'C050760A1B2C0072', virtual: true }],
+    lslpp: ['gpfs.base:5.1.9.3', 'devices.fcp.disk.rte:7.3.2.0', 'devices.fcp.disk.pure.flasharray.mpio.rte:1.0.0.10'],
+    disks, boot: 'hdisk0', bootlist: ['hdisk0'],
+    vgs: [
+      { name: 'rootvg', pp: 128, pvs: ['hdisk0'], lvs: withPv(rootLVs(128), 'hdisk0') },
+      { name: 'appvg', pp: 256, pvs: [dev.app1, dev.app2], lvs: [{ name: 'apploglv', type: 'jfs2log', lps: 1, pvs: [dev.app1] }, { name: 'applv', type: 'jfs2', lps: 700, mount: '/app', pvs: [dev.app1, dev.app2] }] },
+      { name: 'batch_vg', pp: 256, pvs: [dev.batch], lvs: [{ name: 'batchlv', type: 'jfs2', lps: 600, mount: '/batch', pvs: [dev.batch] }] },
+      { name: 'log_vg', pp: 128, pvs: [dev.log1, dev.log2], lvs: [{ name: 'loglv', type: 'jfs2', lps: 700, mount: '/applog', pvs: [dev.log1, dev.log2] }] },
+      { name: 'sdata_vg', pp: 256, pvs: [dev.sdata], lvs: [{ name: 'sdatalv', type: 'jfs2', lps: 700, mount: '/sdata', pvs: [dev.sdata] }] },
+      { name: 'file_backupvg', pp: 512, pvs: [dev.fbak], lvs: [{ name: 'fbaklv', type: 'jfs2', lps: 900, mount: '/fbackup', pvs: [dev.fbak] }] },
+    ],
+    gpfs: { cluster: 'GPFS.SITE', id: '10000000000000000001', nodes, nsds, tb: ['TIE_NSD001', 'TIE_NSD002', 'TIE_NSD003'],
+      fss: [{ name: 'gdata', mount: '/gdata', gb: 1000, m: 1, r: 1, disks: [{ name: 'NSD001', fg: -1, desc: true, kb: 512000 * 1024 }, { name: 'NSD002', fg: -1, desc: true, kb: 512000 * 1024 }] }] },
+    errpt: ['DE3B8540   1128103026 P H hdisk0         PATH HAS FAILED', 'A6DF45AA   1128091026 I O RMCdaemon      The daemon is started.'],
+  }));
+  // rootvg disk: one path per VIOS; the viosB path is failed in the 1-VIOS variant like on the real host
+  return out.join('\n');
+}
+
+const all = { lvm, gpfs, oracle, powerha, vios, site };
+function specs(name, stage) {
+  capture = [];
+  try { all[name](stage); return capture; } finally { capture = null; }
+}
+module.exports = Object.assign({ specs }, all);

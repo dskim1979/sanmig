@@ -351,3 +351,38 @@ test('real-host quirks: localhost VIOS, empty vhosts, inactive CAA, dead disk, b
   assert.deepEqual(l.bootlist, ['hdisk0']);
   assert.equal(l.ha, null);
 });
+
+// ---------------------------------------------------------------- runbook simulator (test/runsim.js)
+test('runbook simulator: every scenario runs to the end without a refused command or data loss', () => {
+  const runsim = require('./runsim');
+  const { CASES } = require('./runsim-all');
+  for (const [n, st, opts] of CASES) {
+    const r = runsim.run(sc.specs(n, st), opts);
+    const errs = r.issues.filter((i) => i.level === 'error' && !(opts.expect && opts.expect.test(i.msg)));
+    assert.deepEqual(errs.map((i) => `${i.step} ${i.cmd}: ${i.msg}`), [], `${n}:${st}`);
+    if (!opts.expect) assert.notEqual(r.verify.verdict, 'fail', `${n}:${st} 사후 검증`);
+  }
+});
+
+test('runbook simulator: a deliberately broken runbook is always caught', () => {
+  const runsim = require('./runsim');
+  const { MUTANTS } = require('./runsim-mutants');
+  for (const [n, st, fam, what, mutate] of MUTANTS) {
+    const r = runsim.run(sc.specs(n, st), { newFam: fam, mutate });
+    assert.ok(r.issues.some((i) => i.level === 'error'), `${n}: ${what} 를 놓침`);
+  }
+});
+
+test('plan: unmap list names exact serials and keeps LUNs of uncollected VIOS clients mapped', () => {
+  const P = S.plan(S.analyze(S.parse(sc.site('ready'))));
+  const st = P.steps.find((s) => s.title === '기존 LUN 매핑 해제');
+  const txt = st.cmds.join('\n');
+  assert.match(txt, /해제: 624A9370B2C3D4E5F6A7B8C90000B031/); // retired NSD pnsd014 is unmapped too
+  assert.match(txt, /유지: 624A9370B2C3D4E5F6A7B8C90000B041/);
+  assert.doesNotMatch(txt, /해제: 624A9370B2C3D4E5F6A7B8C90000B04[12]/);
+  assert.ok(P.lunReq.filter((r) => r.status === 'hold').length >= 2);
+  // same model old/new + an unused vSCSI disk: still detected as same-vendor, no placeholders for direct disks
+  assert.ok(P.A.sameVendor);
+  const app = P.A.units.find((u) => u.title.startsWith('appvg'));
+  assert.ok(app.items.every((it) => it.pair && !it.pair.placeholder));
+});

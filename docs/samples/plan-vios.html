@@ -180,8 +180,7 @@ viosbr -view -file sanmig_before_$(date +%Y%m%d).tar.gz | head -40</pre></div>
 </div>
 <div class="step" data-host="vios1" data-phase="1" data-no="1-2" data-runas="padmin">
 <div class="h"><span class="no">1-2</span><span class="title">상태 점검 (변경 없음)</span><span class="who">vios1 · padmin</span></div>
-<div class="why">오류 로그, 경로 상태, 동기화 상태를 봅니다. 문제가 있으면 먼저 해결한 뒤 진행하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">errpt | head -20
-errpt -d H -T PERM | head
+<div class="why">오류 로그, 경로 상태, 동기화 상태를 봅니다. 문제가 있으면 먼저 해결한 뒤 진행하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">errlog | head -20
 lsdev -type disk | grep -v Available
 lspath | grep -v Enabled
 lsmap -all
@@ -198,8 +197,7 @@ backupios -file /home/padmin/backup/vios2.mksysb -mksysb<span class="c">   # 백
 </div>
 <div class="step" data-host="vios2" data-phase="1" data-no="1-4" data-runas="padmin">
 <div class="h"><span class="no">1-4</span><span class="title">상태 점검 (변경 없음)</span><span class="who">vios2 · padmin</span></div>
-<div class="why">오류 로그, 경로 상태, 동기화 상태를 봅니다. 문제가 있으면 먼저 해결한 뒤 진행하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">errpt | head -20
-errpt -d H -T PERM | head
+<div class="why">오류 로그, 경로 상태, 동기화 상태를 봅니다. 문제가 있으면 먼저 해결한 뒤 진행하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">errlog | head -20
 lsdev -type disk | grep -v Available
 lspath | grep -v Enabled
 lsmap -all
@@ -393,6 +391,40 @@ lsvg dbvg | grep STALE</pre></div>
 <div class="small"><b>확인</b><ul><li>lsvg dbvg | grep STALE   # STALE PPs: 0</li><li>lsvg -l dbvg   # 모든 LV의 PPs = LPs x 2, 상태 syncd</li></ul></div>
 <details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">unmirrorvg dbvg hdisk3
 reducevg dbvg hdisk3</pre></div></details></div>
+<div class="step down" data-host="vios2" data-phase="3" data-no="3-10" data-runas="padmin">
+<div class="h"><span class="no">3-10</span><span class="title">VIOS 신규 디스크로 부팅 시험 (미러 상태, 정비 창, 권장)</span><span class="who">vios2 · padmin</span><span class="badge bad">다운타임</span></div>
+<div class="why">기존 디스크를 빼기 전, 미러가 살아 있을 때 재부팅해 봅니다. 신규 디스크로 못 올라와도 bootlist 두 번째인 기존 디스크로 올라오므로 안전합니다. VIOS를 재부팅하는 동안 클라이언트는 다른 VIOS 경로로만 동작하니, 먼저 모든 클라이언트 LPAR에서 다른 VIOS 쪽 경로가 Enabled인지 확인하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main"><span class="c"># 각 클라이언트 LPAR에서: lspath | grep -v Enabled  (결과 없어야 함)</span>
+lsvg rootvg<span class="c">   # STALE PPs 0 확인</span>
+bootlist -mode normal -ls<span class="c">   # 신규 디스크가 첫 번째</span>
+shutdown -restart
+<span class="c"># 기동 후</span>
+lsvg -pv rootvg
+lsmap -all | grep -E &quot;^vhost|Status&quot;</pre></div>
+<div class="small"><b>확인</b><ul><li>신규 디스크로 부팅</li><li>모든 VTD Available, 클라이언트 경로 복구</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd"><span class="c"># 신규 디스크로 못 올라오면 bootlist 두 번째(기존 디스크)로 부팅됩니다.</span>
+bootlist -mode normal hdisk0<span class="c">   # 기존 디스크를 첫 번째로 되돌리고 원인 확인 후 다시 시험</span></pre></div></details></div>
+<div class="step down" data-host="lpar10" data-phase="3" data-no="3-11" data-runas="root">
+<div class="h"><span class="no">3-11</span><span class="title">신규 디스크로 부팅 시험 (미러 상태, 정비 창, 권장)</span><span class="who">lpar10 · root</span><span class="badge bad">다운타임</span></div>
+<div class="why">기존 디스크를 빼기 전, 미러가 살아 있을 때 재부팅해 봅니다. 신규 디스크로 못 올라와도 bootlist 두 번째인 기존 디스크로 올라오므로 안전합니다. 이 단계를 건너뛰면 4단계 이후에는 되돌릴 디스크가 없습니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">lsvg rootvg | grep STALE<span class="c">   # STALE PPs: 0 이어야 함</span>
+bootlist -m normal -o<span class="c">   # 신규 디스크가 첫 번째</span>
+shutdown -Fr
+<span class="c"># 기동 후</span>
+bootinfo -b<span class="c">   # 신규 디스크여야 함</span>
+lsvg -p rootvg</pre></div>
+<div class="small"><b>확인</b><ul><li>bootinfo -b = 신규 디스크</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd"><span class="c"># 신규 디스크로 못 올라오면 펌웨어가 bootlist 두 번째(기존 디스크)로 부팅합니다.</span>
+bootlist -m normal hdisk0<span class="c">   # 기존 디스크를 첫 번째로 되돌리고 원인(bosboot, 경로) 확인 후 다시 시험</span></pre></div></details></div>
+<div class="step down" data-host="lpar11" data-phase="3" data-no="3-12" data-runas="root">
+<div class="h"><span class="no">3-12</span><span class="title">신규 디스크로 부팅 시험 (미러 상태, 정비 창, 권장)</span><span class="who">lpar11 · root</span><span class="badge bad">다운타임</span></div>
+<div class="why">기존 디스크를 빼기 전, 미러가 살아 있을 때 재부팅해 봅니다. 신규 디스크로 못 올라와도 bootlist 두 번째인 기존 디스크로 올라오므로 안전합니다. 이 단계를 건너뛰면 4단계 이후에는 되돌릴 디스크가 없습니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">lsvg rootvg | grep STALE<span class="c">   # STALE PPs: 0 이어야 함</span>
+bootlist -m normal -o<span class="c">   # 신규 디스크가 첫 번째</span>
+shutdown -Fr
+<span class="c"># 기동 후</span>
+bootinfo -b<span class="c">   # 신규 디스크여야 함</span>
+lsvg -p rootvg</pre></div>
+<div class="small"><b>확인</b><ul><li>bootinfo -b = 신규 디스크</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd"><span class="c"># 신규 디스크로 못 올라오면 펌웨어가 bootlist 두 번째(기존 디스크)로 부팅합니다.</span>
+bootlist -m normal hdisk0<span class="c">   # 기존 디스크를 첫 번째로 되돌리고 원인(bosboot, 경로) 확인 후 다시 시험</span></pre></div></details></div>
 <div class="phase" data-phase="4"><div class="pt">4단계. 기존 디스크 분리</div><div class="pd">기존 LUN에서 데이터를 떼어 내고 장치를 제거합니다. 이 단계부터는 되돌리기가 어려워지니 3단계 확인을 마친 뒤 진행하세요.</div></div>
 <div class="step" data-host="vios2" data-phase="4" data-no="4-1" data-runas="padmin">
 <div class="h"><span class="no">4-1</span><span class="title">VIOS rootvg: 기존 디스크 제거</span><span class="who">vios2 · padmin</span></div>
@@ -400,9 +432,10 @@ reducevg dbvg hdisk3</pre></div></details></div>
 reducevg rootvg hdisk0
 bootlist -mode normal hdisk5
 bootlist -mode normal -ls
-<span class="c"># 부트 이미지 재생성 (root)</span>
+<span class="c"># 부트 이미지 재생성·쿼럼 복구 (root)</span>
 oem_setup_env
 bosboot -ad /dev/hdisk5
+chvg -Qy rootvg<span class="c">   # mirrorios가 끈 쿼럼을 원래(Enabled)대로</span>
 exit</pre></div>
 <div class="small"><b>확인</b><ul><li>lsvg -pv rootvg: 신규 디스크만</li><li>bootlist -mode normal -ls = 신규 디스크</li></ul></div>
 <details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">extendvg -f rootvg hdisk0
@@ -501,8 +534,13 @@ lsmap -vadapter vhost0</pre></div>
 <details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">mkvdev -vdev <span class="ph">&lt;기존 hdisk&gt;</span> -vadapter <span class="ph">&lt;vhost&gt;</span> -dev <span class="ph">&lt;VTD&gt;</span><span class="c">   # 매핑 해제 전이면</span></pre></div></details></div>
 <div class="step" data-host="스토리지/SAN" data-phase="4" data-no="4-11" data-runas="스토리지 담당">
 <div class="h"><span class="no">4-11</span><span class="title">기존 LUN 매핑 해제</span><span class="who">스토리지/SAN · 스토리지 담당</span></div>
-<div class="why">모든 서버에서 기존 디스크를 지운 뒤에 해제합니다. 바로 지우지 말고 합의한 보존 기간 동안 LUN을 남겨 두면 최후의 되돌리기 수단이 됩니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main"><span class="c"># 요청서 표의 &quot;기존 LUN&quot; 일련번호 기준으로 호스트 매핑 해제 → 보존 기간 후 LUN 삭제</span></pre></div>
-<div class="small"><b>확인</b><ul><li>스토리지 쪽 매핑 해제 목록 = 요청서의 기존 LUN 목록</li></ul></div>
+<div class="why">모든 서버에서 기존 디스크를 지운 뒤에 해제합니다. 바로 지우지 말고 합의한 보존 기간 동안 LUN을 남겨 두면 최후의 되돌리기 수단이 됩니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main"><span class="c"># 매핑 해제 대상: 기존 LUN 5개 (호스트 매핑 해제 → 합의한 보존 기간 후 LUN 삭제)</span>
+<span class="c">#   해제: 60000970000197800123533030318100  40 GB  (vios2:hdisk0)</span>
+<span class="c">#   해제: 60000970000197800123533030318001  60 GB  (vios1:hdisk2, vios2:hdisk1, lpar10:hdisk0)</span>
+<span class="c">#   해제: 60000970000197800123533030318201  80 GB  (lpar11:hdisk0)</span>
+<span class="c">#   해제: 60000970000197800123533030318002  150 GB  (vios1:hdisk3, vios2:hdisk2, lpar10:hdisk1)</span>
+<span class="c">#   해제: 60000970000197800123533030318202  500 GB  (lpar11:hdisk1)</span></pre></div>
+<div class="small"><b>확인</b><ul><li>스토리지 쪽 매핑 해제 목록 = 위 &quot;해제&quot; 목록 (유지 목록은 건드리지 않음)</li></ul></div>
 <details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">LUN을 지우기 전이면: 같은 LUN을 같은 호스트에 다시 매핑 → cfgmgr (VIOS는 cfgdev) → 위 4단계를 거꾸로 (extendvg/mirrorvg 등)</pre></div></details></div>
 <div class="step" data-host="vios1" data-phase="4" data-no="4-12" data-runas="padmin">
 <div class="h"><span class="no">4-12</span><span class="title">매핑 해제 후 장치 재확인</span><span class="who">vios1 · padmin</span></div>
@@ -559,18 +597,8 @@ lsvg rootvg | grep STALE
 ksh collect.sh &gt; /tmp/sanmig_vios2_after.txt 2&gt;&amp;1</pre></div>
 <div class="small"><b>확인</b><ul><li>sanmig 사후 검증 결과 &quot;완료&quot;</li></ul></div>
 </div>
-<div class="step down" data-host="vios2" data-phase="5" data-no="5-3" data-runas="padmin">
-<div class="h"><span class="no">5-3</span><span class="title">VIOS 신규 디스크로 부팅 시험 (정비 창, 권장)</span><span class="who">vios2 · padmin</span><span class="badge bad">다운타임</span></div>
-<div class="why">VIOS를 재부팅하는 동안 클라이언트는 다른 VIOS 경로로만 동작합니다. 먼저 모든 클라이언트 LPAR에서 다른 VIOS 쪽 경로가 Enabled인지 확인하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main"><span class="c"># 각 클라이언트 LPAR에서: lspath | grep -v Enabled  (결과 없어야 함)</span>
-bootlist -mode normal -ls
-shutdown -restart
-<span class="c"># 기동 후</span>
-lsvg -pv rootvg
-lsmap -all | grep -E &quot;^vhost|Status&quot;</pre></div>
-<div class="small"><b>확인</b><ul><li>신규 디스크로 부팅</li><li>모든 VTD Available, 클라이언트 경로 복구</li></ul></div>
-</div>
-<div class="step" data-host="lpar10" data-phase="5" data-no="5-4" data-runas="root">
-<div class="h"><span class="no">5-4</span><span class="title">이관 결과 확인·재수집</span><span class="who">lpar10 · root</span></div>
+<div class="step" data-host="lpar10" data-phase="5" data-no="5-3" data-runas="root">
+<div class="h"><span class="no">5-3</span><span class="title">이관 결과 확인·재수집</span><span class="who">lpar10 · root</span></div>
 <div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">lspv
 lspath | grep -v Enabled
 bootinfo -b
@@ -586,17 +614,8 @@ lsvg datavg | grep STALE
 ksh collect.sh &gt; /tmp/sanmig_lpar10_after.txt 2&gt;&amp;1</pre></div>
 <div class="small"><b>확인</b><ul><li>sanmig 사후 검증 결과 &quot;완료&quot;</li></ul></div>
 </div>
-<div class="step down" data-host="lpar10" data-phase="5" data-no="5-5" data-runas="root">
-<div class="h"><span class="no">5-5</span><span class="title">신규 디스크로 부팅 시험 (정비 창, 권장)</span><span class="who">lpar10 · root</span><span class="badge bad">다운타임</span></div>
-<div class="why">부트 디스크를 바꿨으므로 정비 시간에 한 번 재부팅해 신규 디스크로 올라오는지 확인하면 안심할 수 있습니다. 부팅 실패 시 SMS 메뉴에서 신규 디스크를 직접 고르거나 mksysb로 복구합니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">bootlist -m normal -o
-shutdown -Fr
-<span class="c"># 기동 후</span>
-bootinfo -b
-lsvg -p rootvg</pre></div>
-<div class="small"><b>확인</b><ul><li>bootinfo -b = 신규 디스크</li></ul></div>
-</div>
-<div class="step" data-host="lpar11" data-phase="5" data-no="5-6" data-runas="root">
-<div class="h"><span class="no">5-6</span><span class="title">이관 결과 확인·재수집</span><span class="who">lpar11 · root</span></div>
+<div class="step" data-host="lpar11" data-phase="5" data-no="5-4" data-runas="root">
+<div class="h"><span class="no">5-4</span><span class="title">이관 결과 확인·재수집</span><span class="who">lpar11 · root</span></div>
 <div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">lspv
 lspath | grep -v Enabled
 bootinfo -b
@@ -612,17 +631,8 @@ lsvg dbvg | grep STALE
 ksh collect.sh &gt; /tmp/sanmig_lpar11_after.txt 2&gt;&amp;1</pre></div>
 <div class="small"><b>확인</b><ul><li>sanmig 사후 검증 결과 &quot;완료&quot;</li></ul></div>
 </div>
-<div class="step down" data-host="lpar11" data-phase="5" data-no="5-7" data-runas="root">
-<div class="h"><span class="no">5-7</span><span class="title">신규 디스크로 부팅 시험 (정비 창, 권장)</span><span class="who">lpar11 · root</span><span class="badge bad">다운타임</span></div>
-<div class="why">부트 디스크를 바꿨으므로 정비 시간에 한 번 재부팅해 신규 디스크로 올라오는지 확인하면 안심할 수 있습니다. 부팅 실패 시 SMS 메뉴에서 신규 디스크를 직접 고르거나 mksysb로 복구합니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">bootlist -m normal -o
-shutdown -Fr
-<span class="c"># 기동 후</span>
-bootinfo -b
-lsvg -p rootvg</pre></div>
-<div class="small"><b>확인</b><ul><li>bootinfo -b = 신규 디스크</li></ul></div>
-</div>
 <h2 id="rb">되돌리기 계획</h2><p class="mut">3단계까지는 기존 LUN에 데이터가 그대로 있어 언제든 되돌릴 수 있습니다. 4단계에서 기존 사본을 지운 뒤에는 다시 미러하거나 백업에서 복구해야 하고, 스토리지에서 기존 LUN 매핑을 해제한 뒤에는 LUN을 다시 매핑해야 합니다. 그래서 기존 LUN은 보존 기간 동안 지우지 않기를 권합니다.</p>
-<div class="card"><table><tr><th>단계</th><th>호스트</th><th>작업</th><th>되돌리는 방법</th></tr><tr><td class="n">2-2</td><td class="small">vios1</td><td class="small">신규 LUN 인식</td><td class="mono small">rmdev -dev &lt;신규 hdisk&gt;</td></tr><tr><td class="n">2-3</td><td class="small">vios2</td><td class="small">신규 LUN 인식</td><td class="mono small">rmdev -dev &lt;신규 hdisk&gt;</td></tr><tr><td class="n">2-4</td><td class="small">vios1</td><td class="small">신규 LUN을 클라이언트 LPAR에 매핑 (vSCSI)</td><td class="mono small">rmvdev -vtd n_vtd_l10_rvg<br>rmvdev -vtd n_vtd_l10_data</td></tr><tr><td class="n">2-5</td><td class="small">vios2</td><td class="small">신규 LUN을 클라이언트 LPAR에 매핑 (vSCSI)</td><td class="mono small">rmvdev -vtd n_vtd_l10_rvg<br>rmvdev -vtd n_vtd_l10_data</td></tr><tr><td class="n">2-6</td><td class="small">lpar11</td><td class="small">신규 LUN 인식</td><td class="mono small">rmdev -dl &lt;신규 hdisk&gt;   # 잘못 매핑된 경우, 스토리지 매핑 해제 전에</td></tr><tr><td class="n">2-7</td><td class="small">lpar10</td><td class="small">VIOS 매핑 후 신규 vSCSI 디스크 인식</td><td class="mono small">rmdev -dl &lt;신규 hdisk&gt;   # LPAR에서 지운 뒤 VIOS에서 rmvdev</td></tr><tr><td class="n">2-8</td><td class="small">lpar11</td><td class="small">LVM용 신규 디스크에 PVID 부여</td><td class="mono small"># 필요 시 chdev -l &lt;hdisk&gt; -a pv=clear (VG에 넣기 전까지만)</td></tr><tr><td class="n">3-1</td><td class="small">vios2</td><td class="small">VIOS rootvg 미러 생성 (mirrorios)</td><td class="mono small">unmirrorios hdisk5<br>reducevg rootvg hdisk5</td></tr><tr><td class="n">3-2</td><td class="small">lpar10</td><td class="small">rootvg: 신규 디스크를 VG에 추가</td><td class="mono small">reducevg rootvg &lt;NEW:hdisk0&gt;</td></tr><tr><td class="n">3-3</td><td class="small">lpar10</td><td class="small">rootvg: 미러 생성·동기화</td><td class="mono small">unmirrorvg rootvg &lt;NEW:hdisk0&gt;<br>reducevg rootvg &lt;NEW:hdisk0&gt;<br>bootlist -m normal hdisk0<br>bosboot -ad /dev/hdisk0</td></tr><tr><td class="n">3-4</td><td class="small">lpar11</td><td class="small">rootvg: 신규 디스크를 VG에 추가</td><td class="mono small">reducevg rootvg hdisk2</td></tr><tr><td class="n">3-5</td><td class="small">lpar11</td><td class="small">rootvg: 미러 생성·동기화</td><td class="mono small">unmirrorvg rootvg hdisk2<br>reducevg rootvg hdisk2<br>bootlist -m normal hdisk0<br>bosboot -ad /dev/hdisk0</td></tr><tr><td class="n">3-6</td><td class="small">lpar10</td><td class="small">datavg: 신규 디스크를 VG에 추가</td><td class="mono small">reducevg datavg &lt;NEW:hdisk1&gt;</td></tr><tr><td class="n">3-7</td><td class="small">lpar10</td><td class="small">datavg: 미러 생성·동기화</td><td class="mono small">unmirrorvg datavg &lt;NEW:hdisk1&gt;<br>reducevg datavg &lt;NEW:hdisk1&gt;</td></tr><tr><td class="n">3-8</td><td class="small">lpar11</td><td class="small">dbvg: 신규 디스크를 VG에 추가</td><td class="mono small">reducevg dbvg hdisk3</td></tr><tr><td class="n">3-9</td><td class="small">lpar11</td><td class="small">dbvg: 미러 생성·동기화</td><td class="mono small">unmirrorvg dbvg hdisk3<br>reducevg dbvg hdisk3</td></tr><tr><td class="n">4-1</td><td class="small">vios2</td><td class="small">VIOS rootvg: 기존 디스크 제거</td><td class="mono small">extendvg -f rootvg hdisk0<br>mirrorios -defer -f hdisk0</td></tr><tr><td class="n">4-2</td><td class="small">lpar10</td><td class="small">rootvg: 기존 디스크 사본 제거</td><td class="mono small">extendvg rootvg hdisk0<br>mirrorvg rootvg hdisk0   # 기존 LUN 매핑이 살아 있을 때만</td></tr><tr><td class="n">4-3</td><td class="small">lpar11</td><td class="small">rootvg: 기존 디스크 사본 제거</td><td class="mono small">extendvg rootvg hdisk0<br>mirrorvg rootvg hdisk0   # 기존 LUN 매핑이 살아 있을 때만</td></tr><tr><td class="n">4-4</td><td class="small">lpar10</td><td class="small">datavg: 기존 디스크 사본 제거</td><td class="mono small">extendvg datavg hdisk1<br>mirrorvg datavg hdisk1   # 기존 LUN 매핑이 살아 있을 때만</td></tr><tr><td class="n">4-5</td><td class="small">lpar11</td><td class="small">dbvg: 기존 디스크 사본 제거</td><td class="mono small">extendvg dbvg hdisk1<br>mirrorvg dbvg hdisk1   # 기존 LUN 매핑이 살아 있을 때만</td></tr><tr><td class="n">4-6</td><td class="small">lpar10</td><td class="small">기존 디스크 장치 제거</td><td class="mono small">cfgmgr   # 스토리지 매핑 해제 전이면 다시 인식</td></tr><tr><td class="n">4-7</td><td class="small">lpar11</td><td class="small">기존 디스크 장치 제거</td><td class="mono small">cfgmgr   # 스토리지 매핑 해제 전이면 다시 인식</td></tr><tr><td class="n">4-8</td><td class="small">vios2</td><td class="small">기존 디스크 장치 제거</td><td class="mono small">cfgdev   # 스토리지 매핑 해제 전이면 다시 인식</td></tr><tr><td class="n">4-9</td><td class="small">vios1</td><td class="small">기존 vSCSI 매핑(VTD)·디스크 제거</td><td class="mono small">mkvdev -vdev &lt;기존 hdisk&gt; -vadapter &lt;vhost&gt; -dev &lt;VTD&gt;   # 매핑 해제 전이면</td></tr><tr><td class="n">4-10</td><td class="small">vios2</td><td class="small">기존 vSCSI 매핑(VTD)·디스크 제거</td><td class="mono small">mkvdev -vdev &lt;기존 hdisk&gt; -vadapter &lt;vhost&gt; -dev &lt;VTD&gt;   # 매핑 해제 전이면</td></tr><tr><td class="n">4-11</td><td class="small">스토리지/SAN</td><td class="small">기존 LUN 매핑 해제</td><td class="mono small">LUN을 지우기 전이면: 같은 LUN을 같은 호스트에 다시 매핑 → cfgmgr (VIOS는 cfgdev) → 위 4단계를 거꾸로 (extendvg/mirrorvg 등)</td></tr></table></div>
+<div class="card"><table><tr><th>단계</th><th>호스트</th><th>작업</th><th>되돌리는 방법</th></tr><tr><td class="n">2-2</td><td class="small">vios1</td><td class="small">신규 LUN 인식</td><td class="mono small">rmdev -dev &lt;신규 hdisk&gt;</td></tr><tr><td class="n">2-3</td><td class="small">vios2</td><td class="small">신규 LUN 인식</td><td class="mono small">rmdev -dev &lt;신규 hdisk&gt;</td></tr><tr><td class="n">2-4</td><td class="small">vios1</td><td class="small">신규 LUN을 클라이언트 LPAR에 매핑 (vSCSI)</td><td class="mono small">rmvdev -vtd n_vtd_l10_rvg<br>rmvdev -vtd n_vtd_l10_data</td></tr><tr><td class="n">2-5</td><td class="small">vios2</td><td class="small">신규 LUN을 클라이언트 LPAR에 매핑 (vSCSI)</td><td class="mono small">rmvdev -vtd n_vtd_l10_rvg<br>rmvdev -vtd n_vtd_l10_data</td></tr><tr><td class="n">2-6</td><td class="small">lpar11</td><td class="small">신규 LUN 인식</td><td class="mono small">rmdev -dl &lt;신규 hdisk&gt;   # 잘못 매핑된 경우, 스토리지 매핑 해제 전에</td></tr><tr><td class="n">2-7</td><td class="small">lpar10</td><td class="small">VIOS 매핑 후 신규 vSCSI 디스크 인식</td><td class="mono small">rmdev -dl &lt;신규 hdisk&gt;   # LPAR에서 지운 뒤 VIOS에서 rmvdev</td></tr><tr><td class="n">2-8</td><td class="small">lpar11</td><td class="small">LVM용 신규 디스크에 PVID 부여</td><td class="mono small"># 필요 시 chdev -l &lt;hdisk&gt; -a pv=clear (VG에 넣기 전까지만)</td></tr><tr><td class="n">3-1</td><td class="small">vios2</td><td class="small">VIOS rootvg 미러 생성 (mirrorios)</td><td class="mono small">unmirrorios hdisk5<br>reducevg rootvg hdisk5</td></tr><tr><td class="n">3-2</td><td class="small">lpar10</td><td class="small">rootvg: 신규 디스크를 VG에 추가</td><td class="mono small">reducevg rootvg &lt;NEW:hdisk0&gt;</td></tr><tr><td class="n">3-3</td><td class="small">lpar10</td><td class="small">rootvg: 미러 생성·동기화</td><td class="mono small">unmirrorvg rootvg &lt;NEW:hdisk0&gt;<br>reducevg rootvg &lt;NEW:hdisk0&gt;<br>bootlist -m normal hdisk0<br>bosboot -ad /dev/hdisk0</td></tr><tr><td class="n">3-4</td><td class="small">lpar11</td><td class="small">rootvg: 신규 디스크를 VG에 추가</td><td class="mono small">reducevg rootvg hdisk2</td></tr><tr><td class="n">3-5</td><td class="small">lpar11</td><td class="small">rootvg: 미러 생성·동기화</td><td class="mono small">unmirrorvg rootvg hdisk2<br>reducevg rootvg hdisk2<br>bootlist -m normal hdisk0<br>bosboot -ad /dev/hdisk0</td></tr><tr><td class="n">3-6</td><td class="small">lpar10</td><td class="small">datavg: 신규 디스크를 VG에 추가</td><td class="mono small">reducevg datavg &lt;NEW:hdisk1&gt;</td></tr><tr><td class="n">3-7</td><td class="small">lpar10</td><td class="small">datavg: 미러 생성·동기화</td><td class="mono small">unmirrorvg datavg &lt;NEW:hdisk1&gt;<br>reducevg datavg &lt;NEW:hdisk1&gt;</td></tr><tr><td class="n">3-8</td><td class="small">lpar11</td><td class="small">dbvg: 신규 디스크를 VG에 추가</td><td class="mono small">reducevg dbvg hdisk3</td></tr><tr><td class="n">3-9</td><td class="small">lpar11</td><td class="small">dbvg: 미러 생성·동기화</td><td class="mono small">unmirrorvg dbvg hdisk3<br>reducevg dbvg hdisk3</td></tr><tr><td class="n">3-10</td><td class="small">vios2</td><td class="small">VIOS 신규 디스크로 부팅 시험 (미러 상태, 정비 창, 권장)</td><td class="mono small"># 신규 디스크로 못 올라오면 bootlist 두 번째(기존 디스크)로 부팅됩니다.<br>bootlist -mode normal hdisk0   # 기존 디스크를 첫 번째로 되돌리고 원인 확인 후 다시 시험</td></tr><tr><td class="n">3-11</td><td class="small">lpar10</td><td class="small">신규 디스크로 부팅 시험 (미러 상태, 정비 창, 권장)</td><td class="mono small"># 신규 디스크로 못 올라오면 펌웨어가 bootlist 두 번째(기존 디스크)로 부팅합니다.<br>bootlist -m normal hdisk0   # 기존 디스크를 첫 번째로 되돌리고 원인(bosboot, 경로) 확인 후 다시 시험</td></tr><tr><td class="n">3-12</td><td class="small">lpar11</td><td class="small">신규 디스크로 부팅 시험 (미러 상태, 정비 창, 권장)</td><td class="mono small"># 신규 디스크로 못 올라오면 펌웨어가 bootlist 두 번째(기존 디스크)로 부팅합니다.<br>bootlist -m normal hdisk0   # 기존 디스크를 첫 번째로 되돌리고 원인(bosboot, 경로) 확인 후 다시 시험</td></tr><tr><td class="n">4-1</td><td class="small">vios2</td><td class="small">VIOS rootvg: 기존 디스크 제거</td><td class="mono small">extendvg -f rootvg hdisk0<br>mirrorios -defer -f hdisk0</td></tr><tr><td class="n">4-2</td><td class="small">lpar10</td><td class="small">rootvg: 기존 디스크 사본 제거</td><td class="mono small">extendvg rootvg hdisk0<br>mirrorvg rootvg hdisk0   # 기존 LUN 매핑이 살아 있을 때만</td></tr><tr><td class="n">4-3</td><td class="small">lpar11</td><td class="small">rootvg: 기존 디스크 사본 제거</td><td class="mono small">extendvg rootvg hdisk0<br>mirrorvg rootvg hdisk0   # 기존 LUN 매핑이 살아 있을 때만</td></tr><tr><td class="n">4-4</td><td class="small">lpar10</td><td class="small">datavg: 기존 디스크 사본 제거</td><td class="mono small">extendvg datavg hdisk1<br>mirrorvg datavg hdisk1   # 기존 LUN 매핑이 살아 있을 때만</td></tr><tr><td class="n">4-5</td><td class="small">lpar11</td><td class="small">dbvg: 기존 디스크 사본 제거</td><td class="mono small">extendvg dbvg hdisk1<br>mirrorvg dbvg hdisk1   # 기존 LUN 매핑이 살아 있을 때만</td></tr><tr><td class="n">4-6</td><td class="small">lpar10</td><td class="small">기존 디스크 장치 제거</td><td class="mono small">cfgmgr   # 스토리지 매핑 해제 전이면 다시 인식</td></tr><tr><td class="n">4-7</td><td class="small">lpar11</td><td class="small">기존 디스크 장치 제거</td><td class="mono small">cfgmgr   # 스토리지 매핑 해제 전이면 다시 인식</td></tr><tr><td class="n">4-8</td><td class="small">vios2</td><td class="small">기존 디스크 장치 제거</td><td class="mono small">cfgdev   # 스토리지 매핑 해제 전이면 다시 인식</td></tr><tr><td class="n">4-9</td><td class="small">vios1</td><td class="small">기존 vSCSI 매핑(VTD)·디스크 제거</td><td class="mono small">mkvdev -vdev &lt;기존 hdisk&gt; -vadapter &lt;vhost&gt; -dev &lt;VTD&gt;   # 매핑 해제 전이면</td></tr><tr><td class="n">4-10</td><td class="small">vios2</td><td class="small">기존 vSCSI 매핑(VTD)·디스크 제거</td><td class="mono small">mkvdev -vdev &lt;기존 hdisk&gt; -vadapter &lt;vhost&gt; -dev &lt;VTD&gt;   # 매핑 해제 전이면</td></tr><tr><td class="n">4-11</td><td class="small">스토리지/SAN</td><td class="small">기존 LUN 매핑 해제</td><td class="mono small">LUN을 지우기 전이면: 같은 LUN을 같은 호스트에 다시 매핑 → cfgmgr (VIOS는 cfgdev) → 위 4단계를 거꾸로 (extendvg/mirrorvg 등)</td></tr></table></div>
 <h2 id="post">사후 점검 체크리스트</h2><div class="card"><div class="check"><input type="checkbox" id="post1"><label for="post1">sanmig 사후 검증 결과가 &quot;완료&quot;다 (모든 VG/LV/FS/NSD/ASM 디스크가 신규 스토리지에 있음)</label></div><div class="check"><input type="checkbox" id="post2"><label for="post2">모든 파일시스템이 이전과 같은 크기로 마운트돼 있다</label></div><div class="check"><input type="checkbox" id="post3"><label for="post3">lspath에 Enabled가 아닌 경로가 없다</label></div><div class="check"><input type="checkbox" id="post4"><label for="post4">errpt에 이관 이후 새 디스크/FC 오류가 없다</label></div><div class="check"><input type="checkbox" id="post5"><label for="post5">업무 담당자가 애플리케이션 정상 동작을 확인했다</label></div><div class="check"><input type="checkbox" id="post6"><label for="post6">기존 LUN 매핑 해제 후 cfgmgr/cfgdev에서 기존 디스크가 다시 생기지 않는다</label></div><div class="check"><input type="checkbox" id="post7"><label for="post7">구성 문서(CMDB·디스크 목록)를 갱신했다</label></div><div class="check"><input type="checkbox" id="post8"><label for="post8">기존 LUN 보존 기간과 삭제 일정을 스토리지 담당자와 합의했다</label></div><div class="check"><input type="checkbox" id="post9"><label for="post9">정비 창에 재부팅 시험을 했고 신규 디스크로 부팅됐다</label></div></div>
 <footer>sanmig 1.0.0 · 2026-12-01 10:00 · 이 보고서의 명령은 수집 결과를 바탕으로 만든 제안입니다. 현장 표준과 벤더 문서로 검토한 뒤 실행하세요.</footer></main><script>
 (function(){

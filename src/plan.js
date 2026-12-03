@@ -26,6 +26,7 @@
     driverSwitch(P);
     phasePost(P);
     lunRequest(P);
+    for (const st of P.steps) if (st.unmapStep) { st.cmds = unmapList(P).concat(st.cmds); delete st.unmapStep; }
     risks(P);
     checklists(P);
     summarize(P);
@@ -110,7 +111,7 @@
       if (b.length) P.add({ phase: 1, host: hn, runAs: vios ? 'padmin' : 'root', title: '구성 백업', why: '문제가 생기면 이 백업으로 되돌립니다. 백업 파일이 서버 밖에 저장됐는지 확인하세요.', cmds: b });
 
       // health
-      c.push('errpt | head -20', 'errpt -d H -T PERM | head', vios ? 'lsdev -type disk | grep -v Available' : 'lsdev -Cc disk | grep -v Available', 'lspath | grep -v Enabled');
+      c.push(...(vios ? ['errlog | head -20'] : ['errpt | head -20', 'errpt -d H -T PERM | head']), vios ? 'lsdev -type disk | grep -v Available' : 'lsdev -Cc disk | grep -v Available', 'lspath | grep -v Enabled');
       if (vios) c.push('lsmap -all', 'lsmap -all -npiv | grep -E "^vfchost|Status"');
       for (const vg of Object.values(h.vgs).filter((v) => v.active && units.some((u) => u.vg && u.vg.name === v.name)))
         c.push(`lsvg ${vg.name} | grep -E "STALE|QUORUM"`, `lsvg -l ${vg.name} | grep -v syncd`);
@@ -510,7 +511,7 @@
       }
       case 'vios-rootvg': {
         P.add({ phase: 4, host: hn, runAs: 'padmin', unit: u.id, title: 'VIOS rootvg: 기존 디스크 제거',
-          cmds: [`unmirrorios ${OLD.join(' ')}`, `reducevg rootvg ${OLD.join(' ')}`, `bootlist -mode normal ${NEW.join(' ')}`, 'bootlist -mode normal -ls', '# 부트 이미지 재생성 (root)', 'oem_setup_env', `bosboot -ad /dev/${NEW[0]}`, 'exit'],
+          cmds: [`unmirrorios ${OLD.join(' ')}`, `reducevg rootvg ${OLD.join(' ')}`, `bootlist -mode normal ${NEW.join(' ')}`, 'bootlist -mode normal -ls', '# 부트 이미지 재생성·쿼럼 복구 (root)', 'oem_setup_env', `bosboot -ad /dev/${NEW[0]}`].concat(!u.vg || u.vg.quorum !== 'Disabled' ? ['chvg -Qy rootvg   # mirrorios가 끈 쿼럼을 원래(Enabled)대로'] : [], ['exit']),
           verify: ['lsvg -pv rootvg: 신규 디스크만', 'bootlist -mode normal -ls = 신규 디스크'],
           rollback: [`extendvg -f rootvg ${OLD.join(' ')}`, `mirrorios -defer -f ${OLD.join(' ')}`] });
         return;
@@ -576,10 +577,10 @@
         cmds, verify: ['lsmap: 기존 VTD 없음, 신규 VTD만 Available'], rollback: ['mkvdev -vdev <기존 hdisk> -vadapter <vhost> -dev <VTD>   # 매핑 해제 전이면'] });
     }
     const spare = A.spare.map((s) => s.where).join(', ');
-    P.add({ phase: 4, order: 60, host: '스토리지/SAN', runAs: '스토리지 담당', title: '기존 LUN 매핑 해제',
+    P.add({ phase: 4, order: 60, host: '스토리지/SAN', runAs: '스토리지 담당', title: '기존 LUN 매핑 해제', unmapStep: true,
       why: '모든 서버에서 기존 디스크를 지운 뒤에 해제합니다. 바로 지우지 말고 합의한 보존 기간 동안 LUN을 남겨 두면 최후의 되돌리기 수단이 됩니다.',
-      cmds: ['# 요청서 표의 "기존 LUN" 일련번호 기준으로 호스트 매핑 해제 → 보존 기간 후 LUN 삭제'].concat(spare ? [`# 주의: 쓰이지 않는 것으로 보이는 기존 LUN도 있습니다 (${spare}). 정말 안 쓰는지 확인 후 함께 정리하세요.`] : []),
-      verify: ['스토리지 쪽 매핑 해제 목록 = 요청서의 기존 LUN 목록'],
+      cmds: [].concat(spare ? [`# 주의: 쓰이지 않는 것으로 보이는 기존 LUN도 있습니다 (${spare}). 정말 안 쓰는지 확인 후 따로 정리하세요.`] : []),
+      verify: ['스토리지 쪽 매핑 해제 목록 = 위 "해제" 목록 (유지 목록은 건드리지 않음)'],
       rollback: ['LUN을 지우기 전이면: 같은 LUN을 같은 호스트에 다시 매핑 → cfgmgr (VIOS는 cfgdev) → 위 4단계를 거꾸로 (extendvg/mirrorvg 등)'] });
     for (const hn of P.involved) {
       const vios = isVios(A, hn);
@@ -599,7 +600,8 @@
       const fam = /2107/.test(h.mdd) && !newSdd ? '2107DS8K' : 'IBMSVC';
       P.add({ phase: 4, order: 80, host: hn, runAs: 'root', downtime: true, title: 'SDDPCM → AIX PCM 전환 (재부팅 필요, 선택)',
         why: 'SDDPCM은 지원이 끝났고 POWER9/AIX 7.2 TL5 이후 환경에서는 쓸 수 없습니다.' + (newSdd ? ' 지금 신규 LUN도 SDDPCM이 잡고 있습니다.' : '') + ' 재부팅 창이 있을 때 AIX 기본 PCM으로 바꿉니다. 정비 창을 한 번 더 잡기 어렵다면 이관 전에 먼저 전환하는 것도 방법입니다. IBM 기술 문서의 전환 절차와 버전 조건을 꼭 확인하세요.',
-        cmds: ['manage_disk_drivers -l', `manage_disk_drivers -d ${fam} -o AIX_AAPCM`, 'shutdown -Fr', '# 재부팅 후', 'lsdev -Cc disk   # 설명이 "MPIO IBM ... FC Disk"', 'installp -u devices.sddpcm.72.rte devices.fcp.disk.ibm.mpio.rte', 'lsattr -El hdiskX -a reserve_policy -a queue_depth -a algorithm   # 기본값이 바뀌므로 다시 확인'],
+        cmds: ['manage_disk_drivers -l', `manage_disk_drivers -d ${fam} -o AIX_AAPCM`, 'shutdown -Fr', '# 재부팅 후', 'lsdev -Cc disk   # 설명이 "MPIO IBM ... FC Disk"', 'installp -u devices.sddpcm.72.rte devices.fcp.disk.ibm.mpio.rte'].concat(
+          Object.values(h.disks).filter((d) => d.side === 'new' && !d.virtual).map((d) => `lsattr -El ${d.name} -a reserve_policy -a queue_depth -a algorithm   # 기본값이 바뀌므로 다시 확인`)),
         verify: ['lsdev 설명이 AIX PCM 형식', 'lspath 모두 Enabled', 'reserve_policy/queue_depth 재확인'],
         rollback: [`manage_disk_drivers -d ${fam} -o NO_OVERRIDE; shutdown -Fr   # SDDPCM 제거 전이라면`] });
     }
@@ -608,6 +610,7 @@
   // ============================================================ 5. post
   function phasePost(P) {
     const A = P.A;
+    const rootOld = (hn) => S.uniq(A.units.filter((u) => (u.kind === 'rootvg' || u.kind === 'vios-rootvg') && u.hosts.includes(hn)).flatMap((u) => u.items.map((it) => it.names[hn])).filter(Boolean)).join(' ') || '<기존 rootvg 디스크>';
     for (const hn of P.involved) {
       const h = A.by[hn];
       const vios = h.role === 'vios';
@@ -622,19 +625,47 @@
       const c2 = S.uniq(c).concat(['', '# 다시 수집해서 sanmig "사후 검증" 탭에 넣으세요', `ksh collect.sh > /tmp/sanmig_${hn}_after.txt 2>&1`]);
       P.add({ phase: 5, host: hn, runAs: vios ? 'root (oem_setup_env)' : 'root', title: '이관 결과 확인·재수집', cmds: c2, verify: ['sanmig 사후 검증 결과 "완료"'] });
       if (units.some((u) => u.kind === 'vios-rootvg')) {
-        P.add({ phase: 5, host: hn, runAs: 'padmin', downtime: true, title: 'VIOS 신규 디스크로 부팅 시험 (정비 창, 권장)',
-          why: 'VIOS를 재부팅하는 동안 클라이언트는 다른 VIOS 경로로만 동작합니다. 먼저 모든 클라이언트 LPAR에서 다른 VIOS 쪽 경로가 Enabled인지 확인하세요.',
-          cmds: ['# 각 클라이언트 LPAR에서: lspath | grep -v Enabled  (결과 없어야 함)', 'bootlist -mode normal -ls', 'shutdown -restart', '# 기동 후', 'lsvg -pv rootvg', 'lsmap -all | grep -E "^vhost|Status"'],
-          verify: ['신규 디스크로 부팅', '모든 VTD Available, 클라이언트 경로 복구'] });
+        // boot test while rootvg is still mirrored: if the new disk does not boot, firmware falls back to the old one
+        P.add({ phase: 3, order: 90, host: hn, runAs: 'padmin', downtime: true, title: 'VIOS 신규 디스크로 부팅 시험 (미러 상태, 정비 창, 권장)',
+          why: '기존 디스크를 빼기 전, 미러가 살아 있을 때 재부팅해 봅니다. 신규 디스크로 못 올라와도 bootlist 두 번째인 기존 디스크로 올라오므로 안전합니다. VIOS를 재부팅하는 동안 클라이언트는 다른 VIOS 경로로만 동작하니, 먼저 모든 클라이언트 LPAR에서 다른 VIOS 쪽 경로가 Enabled인지 확인하세요.',
+          cmds: ['# 각 클라이언트 LPAR에서: lspath | grep -v Enabled  (결과 없어야 함)', 'lsvg rootvg   # STALE PPs 0 확인', 'bootlist -mode normal -ls   # 신규 디스크가 첫 번째', 'shutdown -restart', '# 기동 후', 'lsvg -pv rootvg', 'lsmap -all | grep -E "^vhost|Status"'],
+          verify: ['신규 디스크로 부팅', '모든 VTD Available, 클라이언트 경로 복구'],
+          rollback: ['# 신규 디스크로 못 올라오면 bootlist 두 번째(기존 디스크)로 부팅됩니다.', `bootlist -mode normal ${rootOld(hn)}   # 기존 디스크를 첫 번째로 되돌리고 원인 확인 후 다시 시험`] });
       } else if (units.some((u) => u.kind === 'rootvg')) {
-        P.add({ phase: 5, host: hn, runAs: 'root', downtime: true, title: '신규 디스크로 부팅 시험 (정비 창, 권장)',
-          why: '부트 디스크를 바꿨으므로 정비 시간에 한 번 재부팅해 신규 디스크로 올라오는지 확인하면 안심할 수 있습니다. 부팅 실패 시 SMS 메뉴에서 신규 디스크를 직접 고르거나 mksysb로 복구합니다.',
-          cmds: ['bootlist -m normal -o', 'shutdown -Fr', '# 기동 후', 'bootinfo -b', 'lsvg -p rootvg'], verify: ['bootinfo -b = 신규 디스크'] });
+        P.add({ phase: 3, order: 90, host: hn, runAs: 'root', downtime: true, title: '신규 디스크로 부팅 시험 (미러 상태, 정비 창, 권장)',
+          why: '기존 디스크를 빼기 전, 미러가 살아 있을 때 재부팅해 봅니다. 신규 디스크로 못 올라와도 bootlist 두 번째인 기존 디스크로 올라오므로 안전합니다. 이 단계를 건너뛰면 4단계 이후에는 되돌릴 디스크가 없습니다.',
+          cmds: ['lsvg rootvg | grep STALE   # STALE PPs: 0 이어야 함', 'bootlist -m normal -o   # 신규 디스크가 첫 번째', 'shutdown -Fr', '# 기동 후', 'bootinfo -b   # 신규 디스크여야 함', 'lsvg -p rootvg'], verify: ['bootinfo -b = 신규 디스크'],
+          rollback: ['# 신규 디스크로 못 올라오면 펌웨어가 bootlist 두 번째(기존 디스크)로 부팅합니다.', `bootlist -m normal ${rootOld(hn)}   # 기존 디스크를 첫 번째로 되돌리고 원인(bosboot, 경로) 확인 후 다시 시험`] });
       }
     }
   }
 
   // ============================================================ LUN request
+  // exact list for the storage team: what to unmap now, and what must stay mapped
+  function unmapList(P) {
+    const where = (r) => S.uniq(r.item.lun.members.map((m) => m.host + ':' + m.disk)).join(', ');
+    const go = [], keep = [], seen = new Set();
+    for (const r of P.lunReq) {
+      if (seen.has(r.oldSerial)) continue;
+      seen.add(r.oldSerial);
+      (r.status === 'hold' ? keep : go).push(r);
+    }
+    // LUNs the plan retires without a replacement (unused old NSD): their devices are removed, so unmap them too
+    // or cfgmgr brings them back
+    for (const u of P.A.units) if (u.kind === 'gpfs-free') for (const it of u.items) {
+      const ser = it.lun.serial || it.lun.label;
+      if (seen.has(ser)) continue;
+      seen.add(ser);
+      go.push({ oldSerial: ser, oldSize: it.lun.sizeMB, item: it, purpose: u.title });
+    }
+    const out = [`# 매핑 해제 대상: 기존 LUN ${go.length}개 (호스트 매핑 해제 → 합의한 보존 기간 후 LUN 삭제)`];
+    for (const r of go) out.push(`#   해제: ${r.oldSerial}  ${S.fmtMB ? S.fmtMB(r.oldSize) : r.oldSize + 'MB'}  (${where(r)})`);
+    if (keep.length) {
+      out.push(`# 매핑 유지 — 이번 계획에서 옮기지 않는 LUN ${keep.length}개. 해제하면 해당 LPAR가 멈춥니다:`);
+      for (const r of keep) out.push(`#   유지: ${r.oldSerial}  (${where(r)}) — ${r.purpose}`);
+    }
+    return out;
+  }
   function lunRequest(P) {
     const A = P.A;
     const wwpn = (hn) => Object.values(A.by[hn].adapters).filter((a) => /^fcs/.test(a.name) && a.wwpn).map((a) => a.wwpn + (a.virtual ? ' (NPIV)' : ''));
@@ -648,7 +679,8 @@
           unit: u, item: it, purpose: purposeOf(u, it), oldSerial: it.lun.serial || it.lun.label, oldSize: it.lun.sizeMB,
           oldStorage: S.STORAGE_LABEL[it.lun.storage] || it.lun.storage, newSize: it.lun.sizeMB, mapTo,
           wwpns: Object.fromEntries(mapTo.map((h) => [h, wwpn(h)])),
-          status: it.pair && it.pair.lun ? 'ok' : 'need',
+          // a VIOS mapping whose client LPAR was not collected is not migrated in this plan
+          status: u.kind === 'vios-map' ? 'hold' : it.pair && it.pair.lun ? 'ok' : 'need',
           newSerial: it.pair && it.pair.lun ? it.pair.lun.serial || it.pair.lun.label : null,
           newNames: it.pair && it.pair.lun ? Object.entries(it.pair.names).map(([h, d]) => h + ':' + d).concat((it.pair.vmap || []).map((v) => v.vios + ':' + v.disk)).join(', ') : '',
           newRealSize: it.pair && it.pair.lun ? it.pair.lun.sizeMB : null,

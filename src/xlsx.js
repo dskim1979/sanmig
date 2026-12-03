@@ -239,7 +239,7 @@
     // 4. LUN 요청서
     const lr = P.lunReq.map((r, i) => [i + 1, r.purpose, r.oldStorage, r.oldSerial, gb(r.oldSize), gb(r.newSize),
       { v: r.mapTo.map((h) => h + (r.wwpns[h] && r.wwpns[h].length ? ': ' + r.wwpns[h].join(', ') : '')).join('\n'), s: ST.cmd },
-      { v: r.status === 'ok' ? '할당됨' : '요청 필요', s: r.status === 'ok' ? ST.ok : ST.warn }, r.status === 'ok' ? r.newNames : '', r.newSerial || '', IN]);
+      { v: r.status === 'ok' ? '할당됨' : r.status === 'hold' ? '보류 (클라이언트 수집 필요)' : '요청 필요', s: r.status === 'ok' ? ST.ok : ST.warn }, r.status === 'ok' ? r.newNames : '', r.newSerial || '', IN]);
     sheets.push(table('LUN요청서', '신규 LUN 요청서 (스토리지 담당자용)', '기존 LUN 하나에 신규 LUN 하나를 같은 크기 이상으로 만들고, "매핑 대상"의 모든 호스트에 같은 LUN을 매핑하세요. 공유 LUN을 호스트마다 따로 만들면 안 됩니다.',
       [5, 30, 18, 36, 10, 12, 44, 10, 22, 36, 24], ['#', '용도', '기존 스토리지', '기존 LUN 일련번호', '기존(GB)', '신규(GB, 이상)', '매핑 대상 (WWPN)', '상태', '신규 디스크', '신규 LUN 일련번호', '스토리지 담당 메모'], lr));
 
