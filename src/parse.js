@@ -113,6 +113,8 @@
     }
     t = sec(raw, 'hostname');
     if (t && raw.auto && t.trim()) h.name = tok(t.trim().split('\n').pop())[0] || h.name;
+    // VIOS 는 hostname 이 localhost 인 경우가 흔함 → LPAR 이름으로 대체
+    if (/^(localhost|loopback)(\.|$)/i.test(h.name || '') && h.lparName) h.name = h.lparName;
     if (sec(raw, 'ioslevel') != null || sec(raw, 'lsmap') != null) h.role = 'vios';
     if (!h.role) h.role = 'lpar';
 
@@ -180,7 +182,7 @@
     }
     for (const n of args(raw, 'bootinfo-s')) {
       const v = num(tok(sec(raw, 'bootinfo-s', n).trim().split('\n').pop() || '')[0]);
-      if (v != null) disk(n).sizeMB = v;
+      if (v) disk(n).sizeMB = v; // 0 = 열 수 없는 디스크(rc≠0) → 크기 모름
     }
     for (const n of args(raw, 'lscfg')) {
       const text = sec(raw, 'lscfg', n);
@@ -226,7 +228,7 @@
     if (t) h.bootDisk = (tok(t.trim().split('\n').pop() || '')[0]) || null;
     for (const l of lines(sec(raw, 'bootlist'))) {
       const a = tok(l);
-      if (a[0] && /^(hdisk|cd|ent|fcs|\w*disk)\w*/.test(a[0]) && !/^usage/i.test(a[0])) h.bootlist.push(a[0]);
+      if (a[0] && /^(hdisk|cd|ent|fcs|\w*disk)\w*/.test(a[0]) && !/^usage/i.test(a[0]) && !h.bootlist.includes(a[0])) h.bootlist.push(a[0]); // 경로별 중복 제거
     }
     for (const l of lines(sec(raw, 'lsps'))) {
       const a = tok(l);
@@ -380,7 +382,7 @@
     d.driver = d.virtual ? 'vSCSI' : /sddpcm/i.test(pcm) || d.sdd || /^IBM MPIO FC/i.test(d.desc || '') ? 'SDDPCM'
       : /^hdiskpower/.test(d.name) ? 'PowerPath' : /dlm|HDLM/i.test(pcm) ? 'HDLM' : pcm ? 'AIXPCM' : d.paths.length ? 'MPIO' : '-';
     // identity: volume serial (NAA) preferred, then unique_id
-    const ser = (d.mpio['Volume Serial'] || '').replace(/\s*\(.*\)\s*$/, '').trim();
+    const ser = (d.mpio['Volume Serial'] || '').replace(/\s*\(.*\)\s*$/, '').trim().replace(/\s+/g, ' ');
     d.serial = ser || d.pcmSerial || null;
     if (!d.serial && d.uid && !d.virtual) { const m = /6[0-9A-Fa-f]{31}/.exec(d.uid); if (m) d.serial = m[0].toUpperCase(); }
     d.ids = [];
@@ -566,7 +568,9 @@
 
   // ------------------------------------------------------------ PowerHA / CAA
   function parseHA(raw, h) {
-    const rgT = sec(raw, 'clRGinfo'), cmT = sec(raw, 'clmgr-rg'), ldT = sec(raw, 'lscluster-d'), ccT = sec(raw, 'clmgr-cluster');
+    // "Cluster services are not active" / command not found 같은 출력은 없는 것으로 취급
+    const live = (t) => (t && !/not active|not found|not configured|No such file|cannot|0513-|clmgr:\s*ERROR/i.test(t) && t.trim() ? t : null);
+    const rgT = live(sec(raw, 'clRGinfo')), cmT = live(sec(raw, 'clmgr-rg')), ldT = live(sec(raw, 'lscluster-d')), ccT = live(sec(raw, 'clmgr-cluster'));
     if (!rgT && !cmT && !ldT && !ccT) return null;
     const ha = { cluster: null, rgs: {}, repDisks: [], nodes: [] };
     let curRg = null;
@@ -609,11 +613,12 @@
       if (rep) for (const x of tok(rep)) if (h.disks[x]) ha.repDisks = S.uniq(ha.repDisks.concat(x));
     }
     for (const d of Object.values(h.disks)) if (d.vg === 'caavg_private') ha.repDisks = S.uniq(ha.repDisks.concat(d.name));
-    const lm = sec(raw, 'lscluster-m');
+    const lm = live(sec(raw, 'lscluster-m'));
     if (lm && !ha.nodes.length) {
       const re = /Node name:\s*(\S+)/g; let m;
       while ((m = re.exec(lm))) ha.nodes.push(m[1].split('.')[0]);
     }
+    if (!ha.cluster && !ha.nodes.length && !ha.repDisks.length && !Object.keys(ha.rgs).length) return null;
     return ha;
   }
 
@@ -627,6 +632,7 @@
       let m = /^(vhost\d+)\s+(\S+)\s+(0x[0-9a-fA-F]+)/.exec(l);
       if (m) { cur = v.vhosts[m[1]] = { name: m[1], loc: m[2], clientId: parseInt(m[3], 16), vtds: [] }; vtd = null; continue; }
       m = /^VTD\s+(\S+)/.exec(l);
+      if (/^VTD\s+NO VIRTUAL TARGET/i.test(l)) { vtd = null; continue; }
       if (m && cur) { vtd = { vtd: m[1], vhost: cur.name, clientId: cur.clientId }; cur.vtds.push(vtd); v.vtds.push(vtd); continue; }
       if (!vtd) continue;
       if ((m = /^Status\s+(\S+)/.exec(l))) vtd.status = m[1];

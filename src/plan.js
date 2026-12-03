@@ -686,6 +686,10 @@
           const en = d.paths.filter((p) => p.status === 'Enabled').length;
           if (en < 2) R(en === 0 ? 'high' : 'mid', h.name, `${d.name}: 사용 가능한 경로 ${en}개 (전체 ${d.paths.length})`, '조닝·케이블·HBA를 확인해 경로를 2개 이상으로 만드세요.');
         }
+        if (d.virtual && d.use && d.paths.length) {
+          const bad = d.paths.filter((p) => p.status !== 'Enabled');
+          if (bad.length) R(bad.length === d.paths.length ? 'high' : 'mid', h.name, `${d.name}: vSCSI 경로 ${bad.map((p) => p.parent + '=' + p.status).join(', ')} (전체 ${d.paths.length})`, '해당 VIOS 상태와 vhost 매핑을 확인하고, 이관 전에 lspath로 모든 경로를 Enabled로 만드세요 (복구 후 chpath -s enable -l ' + d.name + ').');
+        }
         if (d.side === 'new' && d.pvid && !d.use) R('mid', h.name, `${d.name}: 신규 LUN인데 이미 PVID(${d.pvid})가 있음 — 다른 서버가 쓰던 LUN이 재사용된 것일 수 있습니다.`, 'lquerypv -h /dev/' + d.name + ' 로 내용을 보고 스토리지 담당자에게 확인하세요.');
         if (d.status === 'Defined') R('low', h.name, `${d.name}: Defined 상태 디스크`, '쓰지 않는 장치면 rmdev -dl로 정리하세요.');
       }
@@ -701,6 +705,9 @@
         const down = h.gpfs.state.filter((s) => s.state !== 'active');
         if (down.length) R('high', h.name, 'GPFS 비활성 노드: ' + down.map((s) => s.node + '=' + s.state).join(', '), '모든 노드를 active로 만든 뒤 진행하세요.');
         for (const fs of Object.values(h.gpfs.fss)) for (const d of fs.disks) if (d.status && (d.status !== 'ready' || d.avail !== 'up')) R('high', h.name, `GPFS ${fs.name}/${d.name}: ${d.status}/${d.avail}`, 'mmchdisk start 등으로 정상화한 뒤 진행하세요.');
+        const have = new Set(A.hosts.map((x) => x.name.split('.')[0].toUpperCase()));
+        const others = (h.gpfs.nodes || []).filter((n) => ![n.daemon, n.admin].some((x) => x && have.has(String(x).split('.')[0].toUpperCase()))).map((n) => n.admin || n.daemon);
+        if (others.length) R('mid', 'GPFS ' + (h.gpfs.cluster || ''), `GPFS 다른 노드 ${others.length}대의 수집 자료 없음 (${others.slice(0, 6).join(', ')}${others.length > 6 ? ' 외' : ''})`, '신규 NSD용 LUN은 디스크를 직접 보는 모든 노드에 매핑돼야 합니다. 해당 노드들도 collect.sh를 실행해 함께 넣거나, 최소한 각 노드에서 신규 디스크가 보이는지(mmlsnsd -m) 확인하세요.');
       }
     }
     for (const u of A.units) {
@@ -745,7 +752,8 @@
       for (const it of u.items) for (const [hn, dn] of Object.entries(it.names)) {
         const d = A.by[hn].disks[dn];
         if (d && d.virtual && d.backing) {
-          if (d.backing.length < 2) R('mid', where, `${hn}:${dn} — VIOS 1대로만 연결 (이중화 없음)`, 'VIOS 정비와 겹치지 않게 하세요.');
+          if (d.backing.length < 2 && d.paths.length >= 2) R('mid', where, `${hn}:${dn} — 경로는 ${d.paths.length}개인데 VIOS 수집 자료는 ${d.backing.length}대뿐`, '나머지 VIOS에서도 collect.sh를 실행해 함께 넣어야 그쪽 매핑 명령까지 만들어집니다.');
+          else if (d.backing.length < 2) R('mid', where, `${hn}:${dn} — VIOS 1대로만 연결 (이중화 없음)`, 'VIOS 정비와 겹치지 않게 하세요.');
           for (const b of d.backing) { const bd = A.by[b.vios].disks[b.disk]; if (bd && bd.reserve && bd.reserve !== 'no_reserve' && d.backing.length > 1) R('mid', where, `${b.vios}:${b.disk} reserve_policy=${bd.reserve} (듀얼 VIOS는 no_reserve 필요)`, '신규 LUN은 no_reserve로 설정하도록 2단계에 넣었습니다.'); }
         }
         if (d && d.virtual && !d.backing) R('mid', where, `${hn}:${dn}는 vSCSI인데 VIOS 수집 자료가 없어 백엔드 LUN을 모름`, 'VIOS에서도 collect.sh를 실행해 함께 넣어 주세요.');
@@ -757,6 +765,19 @@
     }
     if (A.spare.length) R('low', '전체', '쓰이지 않는 기존 스토리지 LUN: ' + A.spare.map((s) => s.where).join(', '), '정말 쓰지 않는지(다른 서버, 백업 용도 등) 확인 후 정리하세요.');
     if (A.unusedNew && A.unusedNew.length) R('low', '전체', '짝이 정해지지 않은 신규 LUN: ' + A.unusedNew.map((L) => L.members.map((m) => m.host + ':' + m.disk).join('/')).join(', '), '용도가 있는지 확인하세요. 짝을 직접 정하려면 "디스크 짝 지정"에 적어 주세요.');
+    // 같은 내용이 대상만 다르게 여러 번 나오면 한 줄로 합침 (예: 클라이언트 LPAR 10개)
+    const merged = new Map();
+    for (const r of P.risks) {
+      const k = r.level + '\u0000' + r.text + '\u0000' + r.fix;
+      const m = merged.get(k);
+      if (!m) merged.set(k, Object.assign({}, r, { wheres: [r.where] }));
+      else if (!m.wheres.includes(r.where)) m.wheres.push(r.where);
+    }
+    P.risks = Array.from(merged.values()).map((r) => {
+      const w = r.wheres; delete r.wheres;
+      if (w.length > 1) r.where = w.length > 6 ? w.slice(0, 6).join(', ') + ` 외 ${w.length - 6}곳` : w.join(', ');
+      return r;
+    });
     const ord = { high: 0, mid: 1, low: 2 };
     P.risks.sort((a, b) => ord[a.level] - ord[b.level]);
   }

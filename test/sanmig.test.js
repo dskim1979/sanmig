@@ -312,3 +312,42 @@ test('Excel edition: button flow (sheet rows → run.html → engine → result 
   assert.equal(rows.filter((l) => l.startsWith('### sanmig-file: ')).length, 2);
   assert.equal(rows[rows.length - 1], 'y');
 });
+
+test('real-host quirks: localhost VIOS, empty vhosts, inactive CAA, dead disk, bootlist per path', () => {
+  const B = (host, role, secs) => `#@sanmig host ${host} role=${role} version=1\n` +
+    secs.map(([c, out, rc]) => `#@sanmig cmd: ${c}\n${out}\n#@sanmig end rc=${rc || 0}\n`).join('') + '#@sanmig done\n';
+  const vios = B('localhost', 'vios', [
+    ['hostname', 'localhost'],
+    ['uname -L', '1 VIOSA1'],
+    ['/usr/ios/cli/ioscli ioslevel', '3.1.4.21'],
+    ['lscluster -d', 'lscluster: Cluster services are not active.', 255],
+    ['lscluster -m', 'lscluster: Cluster services are not active.', 255],
+    ['bootinfo -s hdisk45', '0', 4],
+    ['/usr/ios/cli/ioscli lsmap -all', [
+      'SVSA            Physloc                                      Client Partition ID',
+      '--------------- -------------------------------------------- ------------------',
+      'vhost0          U9009.41A.1234ABC-V1-C3                      0x00000003', '',
+      'VTD                   NO VIRTUAL TARGET DEVICE FOUND', '',
+      'SVSA            Physloc                                      Client Partition ID',
+      '--------------- -------------------------------------------- ------------------',
+      'vhost43         U9009.41A.1234ABC-V1-C60                     0x00000007', '',
+      'VTD                   vtscsi22',
+      'Status                Available',
+      'LUN                   0x8100000000000000',
+      'Backing device        hdisk14',
+      'Physloc               U78D2.001.XYZ0001-P1-C8-T1-W5000000000000001-L1000000000000', ''].join('\n')],
+  ]);
+  const lpar = B('lpar7', 'lpar', [
+    ['bootlist -m normal -o', 'hdisk0 blv=hd5 pathid=0\nhdisk0 blv=hd5 pathid=1'],
+    ['lscluster -d', 'lscluster: Cluster services are not active.', 255],
+  ]);
+  const [v, l] = S.parse([{ name: 'v.txt', text: vios }, { name: 'l.txt', text: lpar }]);
+  assert.equal(v.name, 'VIOSA1');
+  assert.equal(v.role, 'vios');
+  assert.equal(v.ha, null);
+  assert.deepEqual(v.vios.vtds.map((x) => x.vtd), ['vtscsi22']);
+  assert.equal(v.vios.vtds[0].backing, 'hdisk14');
+  assert.ok(!v.disks.hdisk45 || !v.disks.hdisk45.sizeMB);
+  assert.deepEqual(l.bootlist, ['hdisk0']);
+  assert.equal(l.ha, null);
+});
