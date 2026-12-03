@@ -300,8 +300,10 @@ function vios(stage) {
 // free NSD, a 4-node GPFS cluster of which only this node is collected, VIOS with empty vhosts,
 // uncollected vSCSI clients, a dead disk (all paths failed) and an unused disk that has a PVID.
 // stage: 'ready' (both VIOS collected) | 'ready-1vios' (only viosA collected, like the real test)
+//      | 'ready-tvg' (ready + a 1 GB test VG served by viosA only — single path before and after, like the real-host run)
 function site(stage) {
   const one = stage === 'ready-1vios';
+  const tvg = stage === 'ready-tvg';
   const pure = (s) => ident('pure', s).uid;
   const out = [];
   const OLD = { root: 0xB001, app1: 0xB002, app2: 0xB003, batch: 0xB004, log1: 0xB005, log2: 0xB006, sdata: 0xB007, fbak: 0xB008, nsd1: 0xB011, nsd2: 0xB012, tb1: 0xB021, tb2: 0xB022, tb3: 0xB023, pnsd: 0xB031, other3: 0xB041, other4: 0xB042 };
@@ -317,6 +319,8 @@ function site(stage) {
     // a disk with a PVID that nobody uses, and a dead disk
     disks.push(mkDisk({ name: 'hdisk40', fam: 'pure', seed: 0xC0F0, size: 51200, pvid: '00f1e2d30000a0ff' }));
     disks.push(mkDisk({ name: 'hdisk45', fam: 'pure', seed: 0xC0F1, size: 51200, pathState: ['Failed', 'Failed'] }));
+    // test VG LUN and its replacement, zoned to viosA only
+    if (tvg && vn === 'viosA') disks.push(mkDisk({ name: 'hdisk18', fam: 'pure', seed: 0xB051, size: 1024, reserve: 'no_reserve' }), mkDisk({ name: 'hdisk19', fam: 'pure', seed: 0xC051, size: 1024, reserve: 'no_reserve' }));
     out.push(bundle({
       name: vn, role: 'vios', lparId: vid, oslevel: '7200-05-10-2420', ioslevel: '3.1.4.21', ip: '192.0.2.' + (10 + vid),
       lslpp: ['devices.fcp.disk.rte:7.2.5.200', 'devices.fcp.disk.pure.flasharray.mpio.rte:1.0.0.10'],
@@ -326,7 +330,7 @@ function site(stage) {
           { name: 'vhost0', slot: 3, client: 3, vtds: [] }, { name: 'vhost1', slot: 4, client: 4, vtds: [] },
           { name: 'vhost21', slot: 30, client: 3, vtds: [{ vtd: 'vtscsi0', lun: '8100000000000000', backing: 'hdisk2' }] },
           { name: 'vhost23', slot: 32, client: 4, vtds: [{ vtd: 'vtscsi2', lun: '8100000000000000', backing: 'hdisk4' }] },
-          { name: 'vhost' + slot, slot: 60 + vid, client: 7, vtds: [{ vtd: 'vtscsi22', lun: '8100000000000000', backing: 'hdisk14' }] },
+          { name: 'vhost' + slot, slot: 60 + vid, client: 7, vtds: [{ vtd: 'vtscsi22', lun: '8100000000000000', backing: 'hdisk14' }].concat(tvg && vn === 'viosA' ? [{ vtd: 'tvg_old', lun: '8200000000000000', backing: 'hdisk18' }] : []) },
         ],
         npiv: [{ vfchost: 'vfchost0', slot: 57, client: 8, name: 'testlpar8', fc: 'fcs0', cfc: 'fcs1' }],
       },
@@ -350,6 +354,7 @@ function site(stage) {
   // new LUNs, already presented (same model, no PVID)
   let k = 15;
   for (const x of names.filter((n) => n !== 'pnsd')) disks.push(mkDisk({ name: 'hdisk' + k++, fam: 'pure', seed: 0xC100 + k, size: sz[x] }));
+  if (tvg) disks.push(mkDisk({ name: 'hdisk28', fam: 'vscsi', backUid: pure(0xB051), size: 1024, pvid: '00f1e2d30000a051', lunHex: '8200000000000000', paths: ['vscsi0'] }));
   const nodes = [{ name: 'oms01', ip: '192.0.2.19' }, { name: 'ftp01', ip: '192.0.2.21' }, { name: 'etcdev', ip: '192.0.2.16' }, { name: 'krx01', ip: '192.0.2.22' }];
   const nsds = Object.entries(nsdName).map(([key, nm]) => ({ name: nm, fs: /^nsd/.test(key) ? 'gdata' : null, servers: null, vol: '0A0A01AB00C0FF' + (0xA2 + names.indexOf(key)).toString(16).toUpperCase(), dev: { etcdev: dev[key] } }));
   out.push(bundle({
@@ -365,7 +370,7 @@ function site(stage) {
       { name: 'log_vg', pp: 128, pvs: [dev.log1, dev.log2], lvs: [{ name: 'loglv', type: 'jfs2', lps: 700, mount: '/applog', pvs: [dev.log1, dev.log2] }] },
       { name: 'sdata_vg', pp: 256, pvs: [dev.sdata], lvs: [{ name: 'sdatalv', type: 'jfs2', lps: 700, mount: '/sdata', pvs: [dev.sdata] }] },
       { name: 'file_backupvg', pp: 512, pvs: [dev.fbak], lvs: [{ name: 'fbaklv', type: 'jfs2', lps: 900, mount: '/fbackup', pvs: [dev.fbak] }] },
-    ],
+    ].concat(tvg ? [{ name: 'tvg', pp: 16, pvs: ['hdisk28'], lvs: [{ name: 'fslv00', type: 'jfs2', lps: 16, mount: '/tvgtest', pvs: ['hdisk28'] }] }] : []),
     gpfs: { cluster: 'GPFS.SITE', id: '10000000000000000001', nodes, nsds, tb: ['TIE_NSD001', 'TIE_NSD002', 'TIE_NSD003'],
       fss: [{ name: 'gdata', mount: '/gdata', gb: 1000, m: 1, r: 1, disks: [{ name: 'NSD001', fg: -1, desc: true, kb: 512000 * 1024 }, { name: 'NSD002', fg: -1, desc: true, kb: 512000 * 1024 }] }] },
     errpt: ['DE3B8540   1128103026 P H hdisk0         PATH HAS FAILED', 'A6DF45AA   1128091026 I O RMCdaemon      The daemon is started.'],

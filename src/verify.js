@@ -44,9 +44,12 @@
       const bp = Object.values(h1.disks).filter((d) => d.paths.some((p) => p.status !== 'Enabled'));
       C(h0.name, '경로', '모든 경로 Enabled', bp.length ? 'warn' : 'ok', bp.length ? bp.map((d) => d.name + ': ' + d.paths.filter((p) => p.status !== 'Enabled').map((p) => p.parent + '=' + p.status).join(',')).join('; ') : '');
       // vSCSI: the new disks must keep as many VIOS paths as the old ones had
-      const vp0 = Math.max(0, ...Object.values(h0.disks).filter((d) => d.virtual && d.use).map((d) => d.paths.length));
-      const vlow = Object.values(h1.disks).filter((d) => d.virtual && d.use && !isOld(d) && d.paths.length < vp0);
-      if (vlow.length) C(h0.name, '경로', 'vSCSI 이중화 유지', 'fail', vlow.map((d) => `${d.name}: 경로 ${d.paths.length}개 (이관 전 ${vp0}개)`).join(', ') + ' — 다른 VIOS에서도 신규 LUN을 매핑(mkvdev)하세요.');
+      // compared per use (same VG / GPFS fs / ASM DG), not against the busiest disk on the host
+      const useKey = (u) => (u.type === 'vg' ? 'vg:' + u.vg : u.type === 'gpfs' ? 'gpfs:' + (u.fs || '') : u.type === 'asm' ? 'asm:' + u.dg : u.type);
+      const vp0 = {};
+      for (const d of Object.values(h0.disks)) if (d.virtual && d.use) vp0[useKey(d.use)] = Math.max(vp0[useKey(d.use)] || 0, d.paths.length);
+      const vlow = Object.values(h1.disks).filter((d) => d.virtual && d.use && !isOld(d) && d.paths.length < (vp0[useKey(d.use)] || 0));
+      if (vlow.length) C(h0.name, '경로', 'vSCSI 이중화 유지', 'fail', vlow.map((d) => `${d.name}: 경로 ${d.paths.length}개 (이관 전 ${vp0[useKey(d.use)]}개)`).join(', ') + ' — 다른 VIOS에서도 신규 LUN을 매핑(mkvdev)하세요.');
       const single = Object.values(h1.disks).filter((d) => !isOld(d) && d.use && S.isSan(d.storage) && !d.virtual && d.paths.length && d.paths.filter((p) => p.status === 'Enabled').length < 2);
       if (single.length) C(h0.name, '경로', '신규 디스크 다중 경로', 'warn', single.map((d) => d.name).join(', ') + ' 경로 1개 이하');
 

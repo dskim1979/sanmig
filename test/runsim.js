@@ -96,7 +96,12 @@ class World {
       for (const [p, t] of h.oracle.links) { if (this.lvOf(h, t)) continue; const dk = this.devOf(h, t); if (dk) h.oracle.want.set(p, this.dataOf(dk)); }
     }
     if (sp.role === 'vios' && sp.vios) h.vios = clone(sp.vios);
-    if (sp.vscsiClient) h._vscsiPaths = Math.max(...sp.disks.filter((d) => d.fam === 'vscsi').map((d) => (d.paths || []).length), 0);
+    // vSCSI paths per VG before the move: a VG must keep as many VIOS paths as it had (not as many as the busiest VG)
+    if (sp.vscsiClient) {
+      h._vscsiPaths = {};
+      const np = new Map(sp.disks.filter((d) => d.fam === 'vscsi').map((d) => [d.name, (d.paths || []).length]));
+      for (const [vn, v] of h.vgs) for (const pv of v.pvs) if (np.has(pv)) h._vscsiPaths[vn] = Math.max(h._vscsiPaths[vn] || 0, np.get(pv));
+    }
     this.hosts.set(h.name, h);
   }
   initClusters(specs) {
@@ -1030,8 +1035,9 @@ function finalChecks(W, log) {
     }
     if (h.oracle) for (const x of h.oracle.asm) if (x.dg) { const dk = W.devOf(h, x.path); if (dk && W.oldUids.has(dk.lun)) W.err(`${h.name} ASM ${x.dg}/${x.name}가 아직 기존 디스크`); }
     if (!h.vios && h._vscsiPaths) for (const dk of h.disks.values()) if (dk.vscsi && W.vgOfDisk(h, dk.name)) {
+      const want = h._vscsiPaths[W.vgOfDisk(h, dk.name).name] || 0;
       const n = [...W.hosts.values()].filter((v) => v.vios && v.vios.vhosts.some((vh) => vh.client === h.lparId && vh.vtds.some((t) => { const b = v.disks.get(t.backing); return b && b.lun === dk.lun; }))).length;
-      if (n < h._vscsiPaths) W.err(`${h.name}:${dk.name}: VIOS ${n}대로만 연결됨 (이관 전 ${h._vscsiPaths}대) — 이중화 깨짐`);
+      if (n < want) W.err(`${h.name}:${dk.name}: VIOS ${n}대로만 연결됨 (이관 전 ${want}대) — 이중화 깨짐`);
     }
     if (h.vios) for (const vh of h.vios.vhosts) for (const t of vh.vtds) { const b = h.disks.get(t.backing); if (!b) W.err(`${h.name} ${t.vtd}: 백엔드 ${t.backing} 없음`); else if (W.oldUids.has(b.lun)) W.err(`${h.name} ${t.vtd}가 아직 기존 LUN`); }
   }

@@ -491,7 +491,7 @@
           OLD.forEach((d) => cmds.push(`chpv -c ${d}`));
         }
         cmds.push(`reducevg ${vg.name} ${OLD.join(' ')}`);
-        if (vg.quorum === 'Enabled') cmds.push(`chvg -Qy ${vg.name}   # 원래 쿼럼 설정(Enabled)으로 복구, 다음 varyon부터 적용`);
+        if (vg.quorum === 'Enabled') cmds.push(`chvg -Qy ${vg.name}   # 원래 쿼럼 설정(Enabled)으로 복구 (AIX 7.x는 즉시 적용)`);
         if (root) cmds.push(`bosboot -ad /dev/${NEW[0]}`, `bootlist -m normal ${NEW[0]}`, 'bootlist -m normal -o', 'ipl_varyon -i');
         cmds.push(`lsvg -p ${vg.name}`);
         P.add({ phase: 4, host: hn, runAs: 'root', unit: u.id, title: `${vg.name}: 기존 디스크 사본 제거`,

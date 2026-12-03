@@ -250,5 +250,7 @@ npm run fixtures
 
 시뮬레이터는 명령의 의미를 흉내 낼 뿐 실제 AIX는 아닙니다. 실제 서버에서는 반드시 시험용 LUN으로 한 번 더 확인하세요.
 
+실제 장비 시험(AIX 7.3 LPAR + VIOS 3.1, Pure 1GB 시험 LUN 2개): 시험 VG를 VIOS vSCSI로 만든 뒤 생성된 런북대로 매핑(mkvdev) → 재수집 → extendvg/mirrorvg → unmirrorvg/reducevg → rmdev/rmvdev → 사후 검증까지 진행했고, 파일 체크섬이 그대로였습니다. 이때 찾은 사후 검증의 vSCSI 경로 수 오판정은 고쳤고, 같은 상황을 `site:ready-tvg` 시뮬레이션으로 넣어 두었습니다.
+
 엑셀 파일은 외부 라이브러리 없이 `src/xlsx.js`가 만들고, 매크로 묶음(vbaProject.bin)은 `tools/vba.js`가 MS-OVBA/MS-CFB 형식으로 만듭니다.
 실제 AIX 장비 없이 `test/aixsim.js`가 만든 가상 출력으로 검증했으므로, 처음 쓸 때는 실제 서버 한 대의 결과로 보고서를 열어 보고 디스크 짝과 명령을 직접 확인해 주세요.

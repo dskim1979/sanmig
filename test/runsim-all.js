@@ -5,6 +5,7 @@ const sc = require('./scenarios');
 const CASES = [
   ['lvm', 'ready', { newFam: 'svc-sdd' }], ['gpfs', 'ready', { newFam: 'pure' }], ['oracle', 'ready', { newFam: 'svc' }],
   ['oracle', 'before', { newFam: 'svc' }], ['powerha', 'ready', { newFam: 'svc' }], ['vios', 'ready', { newFam: 'pure' }], ['site', 'ready', { newFam: 'pure' }], ['site', 'ready-1vios', { newFam: 'pure', expect: /이중화 깨짐/ }],
+  ['site', 'ready-tvg', { newFam: 'pure' }],
 ];
 module.exports = { CASES };
 if (require.main !== module) return;
