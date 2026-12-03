@@ -47,6 +47,23 @@ GitHub 화면에서 파일을 열고 오른쪽 위 **Download raw file** 버튼�
 5. **작업**: 런북 명령을 사람이 검토하고 직접 실행합니다.
 6. **완료 보고서**: 작업 후 다시 수집해서 **③ 이관 후 파일 불러오기** → **④ 완료 보고서 만들기**를 누릅니다.
 
+### 케이스별 작업 절차서 (PPT)
+
+[`docs/sanmig-procedures.pptx`](docs/sanmig-procedures.pptx): 24장짜리 작업 절차서입니다. 교육이나 작업 전 회의 자료로 씁니다.
+
+- 공통 5단계 (사전 점검·백업 → 신규 LUN 할당·인식 → 데이터 이전 → 기존 디스크 분리 → 사후 확인)
+- 13개 케이스별 흐름, 명령, 확인 방법, 되돌리기 방법
+  - 일반 VG, rootvg
+  - GPFS 파일시스템, GPFS tiebreaker
+  - Oracle raw LV, raw hdisk, ASM
+  - PowerHA 공유 VG, CAA 저장소
+  - VIOS vSCSI, VIOS rootvg, NPIV
+  - SDDPCM 전환
+- 정리 순서, 완료 확인 항목, 위험과 대응
+- 슬라이드마다 발표자 노트
+
+명령 예시의 디스크 이름은 예제입니다. 실제 작업에는 sanmig가 서버별로 만든 런북을 쓰세요.
+
 ## 지원 환경
 
 | 환경 | 이관 방법 (런북에 나오는 명령) |
@@ -213,6 +230,7 @@ npm run fixtures
 - `npm test`: 환경별 파싱·분석·계획·검증 테스트, 지저분한 붙여넣기, collect.sh 조회 전용 검사
 - `npm run build`: `dist/sanmig.html`, `dist/sanmig.xlsm`, `docs/samples/*`를 다시 만듭니다
 - `npm run fixtures`: `test/scenarios.js`를 고친 뒤 예제 입력 파일을 다시 만듭니다
+- 절차서 PPT 다시 만들기: `npm install --no-save pptxgenjs && node tools/make-deck.js` (이 스크립트에만 pptxgenjs가 필요합니다)
 
 엔진은 `src/*.js`(브라우저와 Node 공용, `globalThis.SANMIG`)입니다. `build.js`가 이 엔진을 다음 두 파일로 묶습니다.
 

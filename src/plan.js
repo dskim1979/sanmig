@@ -135,7 +135,7 @@
       why: '아래 "신규 LUN 요청서" 표대로 LUN을 만들고 각 서버(또는 VIOS)의 WWPN에 매핑합니다. 두 패브릭 모두 조닝하세요.',
       cmds: ['# 요청서 표 참조 (크기는 기존 LUN 이상, 공유 LUN은 표에 적힌 모든 호스트에 같은 LUN으로 매핑)',
         '# NPIV LPAR는 가상 WWPN 쌍(활성/대기)을 모두 조닝해야 LPM이 됩니다. HMC에서 확인:',
-        '#   lshwres -r virtualio --rsubtype fc --level lpar -F lpar_name,wwpns'],
+        '#   lshwres -m <관리 시스템> -r virtualio --rsubtype fc --level lpar -F lpar_name,wwpns'],
       verify: ['스토리지 쪽에서 호스트별 매핑 목록과 LUN 일련번호(NAA)를 받아 둘 것'] });
 
     // per host: which new disks will appear, which attrs to set
