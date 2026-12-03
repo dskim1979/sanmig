@@ -1,0 +1,62 @@
+login as: root
+Last login: Tue Dec  1 09:12:44 KST 2026 on ssh from 10.1.1.5
+[root@aixweb01:/]# oslevel -s
+7300-02-02-2420
+[root@aixweb01:/]# lspv
+hdisk0          00f6db0a1b2c0001                    rootvg          active
+hdisk1          00f6db0a1b2c0002                    webvg           active
+hdisk2          none                                None
+[root@aixweb01:/]# lsvg -o
+webvg
+rootvg
+[root@aixweb01:/]# lsvg webvg
+VOLUME GROUP:       webvg                    VG IDENTIFIER:  00f6db0a00004c000000018c1b2c0002
+VG STATE:          active                   PP SIZE:        64 megabyte(s)
+VG PERMISSION:     read/write               TOTAL PPs:      799 (51136 megabytes)
+MAX LVs:           256                      FREE PPs:       199 (12736 megabytes)
+LVs:               2                        USED PPs:       600 (38400 megabytes)
+OPEN LVs:          2                        QUORUM:         2 (Enabled)
+TOTAL PVs:         1                        VG DESCRIPTORS: 2
+STALE PVs:         0                        STALE PPs:      0
+ACTIVE PVs:        1                        AUTO ON:        yes
+MAX PPs per VG:    32768                    MAX PVs:        1024
+LTG size (Dynamic): 512 kilobyte(s)         AUTO SYNC:      no
+HOT SPARE:         no                       BB POLICY:      relocatable
+MIRROR POOL STRICT: off
+PV RESTRICTION:    none                     INFINITE RETRY: no
+DISK BLOCK SIZE:   512                      CRITICAL VG:    no
+FS SYNC OPTION:    no                       CRITICAL PVs:   no
+ENCRYPTION:        no
+[root@aixweb01:/]# lsvg -l webvg
+webvg:
+LV NAME             TYPE       LPs     PPs     PVs  LV STATE      MOUNT POINT
+loglv00             jfs2log    1       1       1    open/syncd    N/A
+weblv               jfs2       599     599     1    open/syncd    /web
+[root@aixweb01:/]# lsvg -p webvg
+webvg:
+PV_NAME           PV STATE          TOTAL PPs   FREE PPs    FREE DISTRIBUTION
+hdisk1            active            799         199         00..00..00..39..160
+[root@aixweb01:/]# lsattr -El hdisk1
+PCM             PCM/friend/fcpother                                 Path Control Module              False
+algorithm       fail_over                                           Algorithm                        True+
+hcheck_interval 60                                                  Health Check Interval            True+
+max_transfer    0x80000                                             Maximum TRANSFER Size            True
+pvid            00f6db0a1b2c00020000000000000000                    Physical volume identifier       False
+queue_depth     16                                                  Queue DEPTH                      True+
+reserve_policy  single_path                                         Reserve Policy                   True+
+size_in_mb      51200                                               Size in Megabytes                False
+unique_id       3E213600A0B80001122330000ABCD00010F1814FAStT03IBMfcp Unique device identifier         False
+[root@aixweb01:/]# lsattr -El hdisk2
+PCM             PCM/friend/fcpother                                 Path Control Module              False
+algorithm       fail_over                                           Algorithm                        True+
+queue_depth     16                                                  Queue DEPTH                      True+
+reserve_policy  single_path                                         Reserve Policy                   True+
+size_in_mb      61440                                               Size in Megabytes                False
+unique_id       3E213600A0B80001122330000ABCD00020F1814FAStT03IBMfcp Unique device identifier         False
+[root@aixweb01:/]# lsdev -Cc disk
+hdisk0 Available 00-00-00 SAS Disk Drive
+hdisk1 Available 01-00-01 Other FC SCSI Disk Drive
+hdisk2 Available 01-00-01 Other FC SCSI Disk Drive
+[root@aixweb01:/]# lsmpio -ql hdisk9
+lsmpio: 0551-252 Device hdisk9 not found.
+[root@aixweb01:/]# exit

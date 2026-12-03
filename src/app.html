@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sanmig 이관 도우미</title>
+<meta name="description" content="AIX SAN 스토리지 이관: 수집 결과를 붙여넣으면 분석, 계획, 런북, 체크리스트, 완료 보고서를 만듭니다. 오프라인 단일 파일.">
+<style>
+:root{--bg:#f6f6f3;--fg:#1c1c1a;--mut:#6b6b65;--card:#fff;--line:#e2e1dc;--soft:#efeee9;--acc:#2f6fb3;--ok:#25734a;--okbg:#e7f4ec;--warn:#a1620b;--warnbg:#fbf1df;--bad:#b23a2a;--badbg:#fbe9e6}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#161615;--fg:#ecebe6;--mut:#9b9a94;--card:#1f1f1d;--line:#34332f;--soft:#2a2a27;--acc:#7fb0e6;--ok:#7cc79b;--okbg:#1c2d23;--warn:#e7b562;--warnbg:#2f2717;--bad:#ee8b78;--badbg:#341f1b}}
+:root[data-theme=dark]{--bg:#161615;--fg:#ecebe6;--mut:#9b9a94;--card:#1f1f1d;--line:#34332f;--soft:#2a2a27;--acc:#7fb0e6;--ok:#7cc79b;--okbg:#1c2d23;--warn:#e7b562;--warnbg:#2f2717;--bad:#ee8b78;--badbg:#341f1b}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.6 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","NanumGothic",system-ui,sans-serif;margin:0;padding:24px 16px 48px}
+main{max-width:1120px;margin:auto}
+h1{font-size:22px;margin:0}
+.mut{color:var(--mut)}.small{font-size:12.5px}
+.tabs{display:flex;gap:6px;margin:18px 0 0;border-bottom:2px solid var(--line);flex-wrap:wrap}
+.tab{border:1px solid var(--line);border-bottom:0;background:var(--soft);padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font:inherit;color:var(--fg)}
+.tab[aria-selected=true]{background:var(--card);font-weight:700;color:var(--acc)}
+.panel{background:var(--card);border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;padding:16px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--mut);cursor:pointer}
+.drop.over{border-color:var(--acc);color:var(--acc)}
+.files{margin:6px 0;font-size:13px}.files span{display:inline-block;background:var(--soft);border-radius:6px;padding:1px 8px;margin:2px}
+textarea{width:100%;min-height:160px;font:12.5px/1.5 ui-monospace,Consolas,"D2Coding",monospace;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);margin-top:8px}
+input[type=text],select{font:inherit;padding:5px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
+button{font:inherit;padding:7px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);cursor:pointer}
+button.primary{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+button:hover{border-color:var(--acc)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+details summary{cursor:pointer;color:var(--acc);margin:8px 0}
+.opt{display:grid;grid-template-columns:max-content 1fr;gap:8px 12px;align-items:center}
+.msg{margin:10px 0;padding:10px 14px;border-radius:8px;border-left:5px solid var(--mut);background:var(--soft)}
+.msg.ok{border-color:var(--ok);background:var(--okbg)}.msg.warn{border-color:var(--warn);background:var(--warnbg)}.msg.bad{border-color:var(--bad);background:var(--badbg)}
+iframe{width:100%;height:80vh;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-top:10px}
+ol.how{margin:6px 0;padding-left:20px}ol.how li{margin:3px 0}
+code{font-family:ui-monospace,Consolas,"D2Coding",monospace;background:var(--soft);padding:0 4px;border-radius:4px}
+footer{margin-top:28px;color:var(--mut);font-size:12px}
+.hide{display:none}
+@media (max-width:640px){body{padding:16px 16px 40px}.opt{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="mut small">sanmig <span id="ver"></span> · 오프라인 단일 파일 · 데이터는 이 브라우저 밖으로 나가지 않습니다</div>
+  <h1>AIX SAN 스토리지 이관 도우미</h1>
+  <p class="mut">서버에서 수집한 결과를 넣으면 현재 구성 분석, 이관 계획, 단계별 명령(런북), 체크리스트, 완료 보고서를 한 번에 만듭니다. 이 페이지는 명령을 실행하지 않습니다.</p>
+  <details><summary>처음이라면: 사용 순서</summary>
+    <ol class="how">
+      <li>이관할 모든 서버(LPAR, VIOS, 클러스터의 모든 노드)에서 root로 <code>ksh collect.sh &gt; /tmp/sanmig_$(hostname).txt 2&gt;&amp;1</code> 실행 (VIOS는 padmin → <code>oem_setup_env</code> 후). <button type="button" id="getcollect">collect.sh 내려받기</button></li>
+      <li>결과 파일을 아래 <b>1. 계획 만들기</b>에 모두 넣고 실행 → 보고서의 "신규 LUN 요청서"를 스토리지 담당자에게 전달</li>
+      <li>신규 LUN이 매핑되면 다시 수집해서 넣기 → <code>&lt;NEW:…&gt;</code> 자리가 실제 디스크 이름으로 바뀐 런북 완성</li>
+      <li>런북대로 작업한 뒤 다시 수집 → <b>2. 사후 검증</b>에 이관 전·후 파일을 넣으면 완료 보고서</li>
+    </ol>
+  </details>
+</header>
+
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" aria-selected="true" data-tab="p1">1. 계획 만들기</button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="p2">2. 사후 검증 (완료 보고서)</button>
+</div>
+
+<section class="panel" id="p1">
+  <div class="drop" id="drop1" tabindex="0">수집 파일을 여기에 끌어다 놓거나 눌러서 고르세요 (여러 개 가능)<input type="file" id="file1" multiple class="hide"></div>
+  <div class="files" id="files1"></div>
+  <textarea id="text1" placeholder="또는 여기에 붙여넣기. 여러 서버 결과를 이어 붙여도 됩니다. collect.sh 결과가 아니어도 lspv, lsvg, lsattr ... 명령을 직접 친 터미널 화면을 그대로 붙여넣으면 읽어 봅니다."></textarea>
+  <details><summary>옵션</summary>
+    <div class="opt">
+      <label for="title1">보고서 제목</label><input type="text" id="title1" placeholder="예: 2026년 12월 DB팀 스토리지 교체">
+      <label for="olds">기존 스토리지</label><select id="olds"><option value="">자동 판단</option></select>
+      <label for="news">신규 스토리지</label><select id="news"><option value="">자동 판단</option></select>
+      <label for="pairs">디스크 짝 지정</label><textarea id="pairs" style="min-height:70px" placeholder="자동 짝이 마음에 들지 않을 때만. 한 줄에 하나:  호스트:기존=신규  예) aixap01:hdisk2=hdisk10"></textarea>
+    </div>
+  </details>
+  <div class="row"><button class="primary" type="button" id="run1">분석하고 계획 만들기</button><button type="button" id="sample1">예제로 보기</button><button type="button" id="clear1">지우기</button></div>
+  <div id="msg1"></div>
+  <div class="row hide" id="act1"><button type="button" id="xls1" class="primary">엑셀로 저장 (.xlsx)</button><button type="button" id="save1">보고서 저장 (HTML)</button><button type="button" id="open1">새 창으로 열기</button></div>
+  <iframe id="out1" class="hide" title="이관 계획 보고서"></iframe>
+</section>
+
+<section class="panel hide" id="p2">
+  <div class="two">
+    <div><b>이관 전 수집 결과</b>
+      <div class="drop" id="drop2a" tabindex="0">파일 끌어다 놓기 / 선택<input type="file" id="file2a" multiple class="hide"></div>
+      <div class="files" id="files2a"></div>
+      <textarea id="text2a" placeholder="이관 전(계획을 만들 때 쓴) collect.sh 결과"></textarea></div>
+    <div><b>이관 후 수집 결과</b>
+      <div class="drop" id="drop2b" tabindex="0">파일 끌어다 놓기 / 선택<input type="file" id="file2b" multiple class="hide"></div>
+      <div class="files" id="files2b"></div>
+      <textarea id="text2b" placeholder="작업을 마친 뒤 다시 실행한 collect.sh 결과"></textarea></div>
+  </div>
+  <div class="row"><label>보고서 제목 <input type="text" id="title2" placeholder="예: DB팀 스토리지 교체 완료 보고"></label></div>
+  <div class="row"><button class="primary" type="button" id="run2">비교하고 완료 보고서 만들기</button><button type="button" id="sample2">예제로 보기</button><button type="button" id="clear2">지우기</button></div>
+  <div id="msg2"></div>
+  <div class="row hide" id="act2"><button type="button" id="xls2" class="primary">엑셀로 저장 (.xlsx)</button><button type="button" id="save2">보고서 저장 (HTML)</button><button type="button" id="open2">새 창으로 열기</button></div>
+  <iframe id="out2" class="hide" title="완료 보고서"></iframe>
+</section>
+
+<footer>sanmig · 이 페이지는 인터넷 연결 없이 동작합니다. 파일을 서버로 보내지 않고 브라우저 안에서만 처리합니다.</footer>
+</main>
+<script>
+/*__ENGINE__*/
+</script>
+<script>
+(function () {
+  var S = window.SANMIG;
+  var COLLECT = /*__COLLECT__*/ '';
+  var SAMPLES = /*__SAMPLES__*/ {};
+  document.getElementById('ver').textContent = S.VERSION;
+  var files = { '1': [], '2a': [], '2b': [] };
+  var reports = {};
+
+  // tabs
+  document.querySelectorAll('.tab').forEach(function (t) {
+    t.addEventListener('click', function () {
+      document.querySelectorAll('.tab').forEach(function (x) { x.setAttribute('aria-selected', x === t ? 'true' : 'false'); });
+      document.querySelectorAll('.panel').forEach(function (p) { p.classList.toggle('hide', p.id !== t.getAttribute('data-tab')); });
+    });
+  });
+  // storage options
+  ['olds', 'news'].forEach(function (id) {
+    var sel = document.getElementById(id);
+    Object.keys(S.STORAGE_LABEL).filter(function (k) { return S.isSan(k) && k !== 'vscsi'; }).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = S.STORAGE_LABEL[k]; sel.appendChild(o); });
+  });
+  // drop zones
+  function wire(key) {
+    var drop = document.getElementById('drop' + key), inp = document.getElementById('file' + key);
+    drop.addEventListener('click', function () { inp.click(); });
+    drop.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); inp.click(); } });
+    drop.addEventListener('dragover', function (ev) { ev.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', function () { drop.classList.remove('over'); });
+    drop.addEventListener('drop', function (ev) { ev.preventDefault(); drop.classList.remove('over'); add(key, ev.dataTransfer.files); });
+    inp.addEventListener('change', function () { add(key, inp.files); inp.value = ''; });
+  }
+  function add(key, list) {
+    var arr = Array.prototype.slice.call(list), left = arr.length;
+    arr.forEach(function (f) {
+      var r = new FileReader();
+      r.onload = function () { files[key] = files[key].filter(function (x) { return x.name !== f.name; }).concat([{ name: f.name, text: String(r.result) }]); if (--left === 0) showFiles(key); };
+      r.onerror = function () { if (--left === 0) showFiles(key); };
+      r.readAsText(f);
+    });
+  }
+  function showFiles(key) {
+    var el = document.getElementById('files' + key);
+    el.innerHTML = files[key].map(function (f) { return '<span>' + S.esc(f.name) + ' (' + Math.round(f.text.length / 1024) + ' KB)</span>'; }).join('');
+  }
+  ['1', '2a', '2b'].forEach(wire);
+  function inputs(key, textId) {
+    var a = files[key].slice();
+    var t = document.getElementById(textId).value;
+    if (t.trim()) a.push({ name: '붙여넣기', text: t });
+    return a;
+  }
+  function msg(id, cls, html) { document.getElementById(id).innerHTML = '<div class="msg ' + cls + '">' + html + '</div>'; }
+  function show(n, html, name) {
+    reports[n] = { html: html, name: name, xlsx: arguments[3] };
+    var f = document.getElementById('out' + n);
+    f.classList.remove('hide');
+    f.srcdoc = html;
+    document.getElementById('act' + n).classList.remove('hide');
+  }
+  function download(n) {
+    var r = reports[n]; if (!r) return;
+    var b = new Blob([r.html], { type: 'text/html;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = r.name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function downloadXlsx(n) {
+    var r = reports[n]; if (!r || !r.xlsx) return;
+    var b = new Blob([r.xlsx()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = r.name.replace(/\.html$/, '.xlsx'); document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function openWin(n) {
+    var r = reports[n]; if (!r) return;
+    var b = new Blob([r.html], { type: 'text/html;charset=utf-8' });
+    window.open(URL.createObjectURL(b), '_blank');
+  }
+  function stamp() { var d = new Date(), p = function (x) { return String(x).padStart(2, '0'); }; return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()); }
+
+  function runPlan(inp, title) {
+    if (!inp.length) { msg('msg1', 'warn', '수집 결과를 넣어 주세요.'); return; }
+    try {
+      var hosts = S.parse(inp);
+      if (!hosts.length) { msg('msg1', 'bad', '읽을 수 있는 명령 출력을 찾지 못했습니다. collect.sh 결과 전체를 넣었는지 확인하세요.'); return; }
+      var A = S.analyze(hosts, { oldStorage: document.getElementById('olds').value, newStorage: document.getElementById('news').value, pairs: document.getElementById('pairs').value });
+      var P = S.plan(A);
+      var meta = { title: title || document.getElementById('title1').value.trim() || undefined, inputs: inp.map(function (x) { return x.name; }) };
+      var html = S.renderPlan(P, meta);
+      var sm = P.summary;
+      msg('msg1', sm.high ? 'bad' : (sm.lunsReady < sm.luns ? 'warn' : 'ok'),
+        '서버 ' + sm.hosts + '대 · 이관 대상 ' + sm.units + '개 · 신규 LUN ' + sm.lunsReady + '/' + sm.luns + ' · 위험(높음) ' + sm.high + '건 · 런북 ' + P.steps.length + '단계' +
+        (hosts.some(function (h) { return h.missing.length; }) ? '<br>일부 수집이 빠졌습니다. 보고서의 "수집 누락" 열을 보세요.' : ''));
+      show(1, html, 'sanmig_plan_' + stamp() + '.html', function () { return S.planXlsx(P, meta); });
+    } catch (err) { msg('msg1', 'bad', '처리 중 오류: ' + S.esc(err && err.message || err)); if (window.console) console.error(err); }
+  }
+  function runVerify(b, a, title) {
+    if (!b.length || !a.length) { msg('msg2', 'warn', '이관 전과 이관 후 결과를 모두 넣어 주세요.'); return; }
+    try {
+      var V = S.verify(S.parse(b), S.parse(a));
+      var meta = { title: title || document.getElementById('title2').value.trim() || undefined, inputs: { before: b.map(function (x) { return x.name; }), after: a.map(function (x) { return x.name; }) } };
+      var html = S.renderVerify(V, meta);
+      msg('msg2', V.verdict === 'ok' ? 'ok' : V.verdict === 'warn' ? 'warn' : 'bad', '통과 ' + V.summary.ok + ' · 경고 ' + V.summary.warn + ' · 실패 ' + V.summary.fail);
+      show(2, html, 'sanmig_verify_' + stamp() + '.html', function () { return S.verifyXlsx(V, meta); });
+    } catch (err) { msg('msg2', 'bad', '처리 중 오류: ' + S.esc(err && err.message || err)); if (window.console) console.error(err); }
+  }
+  document.getElementById('run1').addEventListener('click', function () { runPlan(inputs('1', 'text1')); });
+  document.getElementById('run2').addEventListener('click', function () { runVerify(inputs('2a', 'text2a'), inputs('2b', 'text2b')); });
+  document.getElementById('save1').addEventListener('click', function () { download(1); });
+  document.getElementById('save2').addEventListener('click', function () { download(2); });
+  document.getElementById('xls1').addEventListener('click', function () { downloadXlsx(1); });
+  document.getElementById('xls2').addEventListener('click', function () { downloadXlsx(2); });
+  document.getElementById('open1').addEventListener('click', function () { openWin(1); });
+  document.getElementById('open2').addEventListener('click', function () { openWin(2); });
+  document.getElementById('clear1').addEventListener('click', function () { files['1'] = []; showFiles('1'); document.getElementById('text1').value = ''; document.getElementById('msg1').innerHTML = ''; });
+  document.getElementById('clear2').addEventListener('click', function () { files['2a'] = []; files['2b'] = []; showFiles('2a'); showFiles('2b'); document.getElementById('text2a').value = ''; document.getElementById('text2b').value = ''; document.getElementById('msg2').innerHTML = ''; });
+  document.getElementById('sample1').addEventListener('click', function () {
+    if (!SAMPLES.plan) { msg('msg1', 'warn', '이 빌드에는 예제가 없습니다.'); return; }
+    runPlan([{ name: '예제(가상 데이터)', text: SAMPLES.plan }], '예제: 듀얼 VIOS + vSCSI/NPIV LPAR (가상 데이터)');
+  });
+  document.getElementById('sample2').addEventListener('click', function () {
+    if (!SAMPLES.before) { msg('msg2', 'warn', '이 빌드에는 예제가 없습니다.'); return; }
+    runVerify([{ name: '예제 이관 전', text: SAMPLES.before }], [{ name: '예제 이관 후', text: SAMPLES.after }], '예제: 완료 보고서 (가상 데이터)');
+  });
+  document.getElementById('getcollect').addEventListener('click', function () {
+    var b = new Blob([COLLECT], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'collect.sh'; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  });
+})();
+</script>
+</body>
+</html>

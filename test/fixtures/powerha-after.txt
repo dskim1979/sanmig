@@ -1,0 +1,1748 @@
+#@sanmig host hanode1 role=lpar version=1 date=2026-11-28T10:15:02 user=root
+#@sanmig cmd: oslevel -s
+7200-05-06-2320
+#@sanmig end rc=0
+#@sanmig cmd: uname -L
+5 hanode1
+#@sanmig end rc=0
+#@sanmig cmd: hostname
+hanode1
+#@sanmig end rc=0
+#@sanmig cmd: prtconf
+System Model: IBM,9009-42A
+Machine Serial Number: 78ABCDE
+Processor Type: PowerPC_POWER9
+Processor Implementation Mode: POWER 9
+Number Of Processors: 4
+Processor Clock Speed: 3800 MHz
+CPU Type: 64-bit
+Kernel Type: 64-bit
+LPAR Info: 5 hanode1
+Memory Size: 65536 MB
+Good Memory Size: 65536 MB
+Platform Firmware level: VL950_111
+Firmware Version: IBM,FW950.80 (VL950_111)
+Console Login: enable
+Auto Restart: true
+Full Core: false
+ 
+Network Information
+        Host Name: hanode1
+        IP Address: 10.40.1.41
+#@sanmig end rc=0
+#@sanmig cmd: lslpp -L (storage, cluster)
+cluster.es.server.rte:7.2.7.2
+devices.fcp.disk.rte:7.2.5.200
+#@sanmig end rc=0
+#@sanmig cmd: manage_disk_drivers -l
+Device              Present Driver        Driver Options
+2810XIV             AIX_AAPCM             AIX_AAPCM,AIX_non_MPIO
+DS4100              AIX_APPCM             AIX_APPCM
+DS5100/DS5300       AIX_APPCM             AIX_APPCM
+IBMSVC              AIX_AAPCM           NO_OVERRIDE,AIX_AAPCM,AIX_non_MPIO
+2107DS8K            AIX_AAPCM           NO_OVERRIDE,AIX_AAPCM,AIX_non_MPIO
+#@sanmig end rc=0
+#@sanmig cmd: lsdev -Cc disk
+hdisk0          Available 00-08-00  SAS Disk Drive
+hdisk4          Available 04-00-02  MPIO IBM 2145 FC Disk
+hdisk5          Available 04-00-02  MPIO IBM 2145 FC Disk
+hdisk6          Available 04-00-02  MPIO IBM 2145 FC Disk
+#@sanmig end rc=0
+#@sanmig cmd: lsdev -Cc adapter
+fcs0            Available 04-00     16Gb PCIe3 2-Port FC Adapter (df1000e21410f103)
+fcs1            Available 04-01     16Gb PCIe3 2-Port FC Adapter (df1000e21410f103)
+#@sanmig end rc=0
+#@sanmig cmd: lspv
+hdisk0          00f6db0a5a5a0001                    rootvg          active
+hdisk4          00f6db0aa9910001                    appvg           concurrent
+hdisk5          00f6db0aa9910002                    appvg           concurrent
+hdisk6          00f6db0acaa00009                    caavg_private
+#@sanmig end rc=0
+#@sanmig cmd: lspv -u
+hdisk0          00f6db0a5a5a0001                    rootvg          active                                                                   538453db-daa6-0a5c-0e3d-0000004c3e2f
+hdisk4          00f6db0aa9910001                    appvg           concurrent  33213600507680C8100D0880000000000710104214503IBMfcp          1aeee088-2b0e-0a5c-0e3d-0006bb2632a3
+hdisk5          00f6db0aa9910002                    appvg           concurrent  33213600507680C8100D0880000000000710204214503IBMfcp          b9265a39-c945-0a5c-0e3d-0006bb357246
+hdisk6          00f6db0acaa00009                    caavg_private               33213600507680C8100D0880000000000710304214503IBMfcp          575dd3eb-677d-0a5c-0e3d-0006bb44b1e9
+#@sanmig end rc=0
+#@sanmig cmd: lsattr -El hdisk0
+PCM             PCM/friend/sissas                                   Path Control Module              False
+algorithm       fail_over                                           Algorithm                        True
+hcheck_interval 60                                                  Health Check Interval            True+
+max_transfer    0x80000                                             Maximum TRANSFER Size            True
+pvid            00f6db0a5a5a00010000000000000000                    Physical volume identifier       False
+queue_depth     16                                                  Queue DEPTH                      True
+reserve_policy  single_path                                         Reserve Policy                   True+
+size_in_mb      286102                                              Size in Megabytes                False
+unique_id       28135000C500A1B2C3D40AST600MM0009 03IBMsas          Unique device identifier         False
+#@sanmig end rc=0
+#@sanmig cmd: bootinfo -s hdisk0
+286102
+#@sanmig end rc=0
+#@sanmig cmd: lscfg -vl hdisk0
+  hdisk0           U78D2.001.WZS0ABC-P2-D1                            SAS Disk Drive
+#@sanmig end rc=0
+#@sanmig cmd: lsattr -El hdisk4
+PCM             PCM/friend/fcpother                                 Path Control Module              False
+PR_key_value    none                                                Persistant Reserve Key Value     True+
+algorithm       shortest_queue                                      Algorithm                        True+
+clr_q           no                                                  Device CLEARS its Queue on error True
+dist_err_pcnt   0                                                   Distributed Error Percentage     True
+hcheck_interval 60                                                  Health Check Interval            True+
+hcheck_mode     nonactive                                           Health Check Mode                True+
+lun_id          0x7101000000000000                                  Logical Unit Number ID           False
+max_transfer    0x80000                                             Maximum TRANSFER Size            True
+pvid            00f6db0aa99100010000000000000000                    Physical volume identifier       False
+queue_depth     20                                                  Queue DEPTH                      True+
+reserve_policy  no_reserve                                          Reserve Policy                   True+
+rw_timeout      30                                                  READ/WRITE time out value        True
+size_in_mb      307200                                              Size in Megabytes                False
+timeout_policy  fail_path                                           Timeout Policy                   True+
+unique_id       33213600507680C8100D0880000000000710104214503IBMfcp Unique device identifier         False
+ww_name         0x500507680c117101                                  FC World Wide Name               False
+#@sanmig end rc=0
+#@sanmig cmd: lsmpio -ql hdisk4
+Device:  hdisk4
+               Vendor Id:  IBM
+              Product Id:  2145
+                Revision:  8888
+                Capacity:  300.00GiB
+            Machine Type:  2145
+            Model Number:  8A2
+              Host Group:  
+             Volume Name:  
+           Volume Serial:  600507680C8100D08800000000007101 (Page 83 NAA)
+#@sanmig end rc=0
+#@sanmig cmd: bootinfo -s hdisk4
+307200
+#@sanmig end rc=0
+#@sanmig cmd: lscfg -vl hdisk4
+  hdisk4           U78D2.001.WZS0ABC-P1-C2-T1-W500507680C117101-L7101000000000000 MPIO IBM 2145 FC Disk
+
+        Manufacturer................IBM
+        Machine Type and Model......2145
+        ROS Level and ID............2E313120
+        Serial Number...............00007101
+        Device Specific.(Z0)........0000063268181002
+#@sanmig end rc=0
+#@sanmig cmd: lsattr -El hdisk5
+PCM             PCM/friend/fcpother                                 Path Control Module              False
+PR_key_value    none                                                Persistant Reserve Key Value     True+
+algorithm       shortest_queue                                      Algorithm                        True+
+clr_q           no                                                  Device CLEARS its Queue on error True
+dist_err_pcnt   0                                                   Distributed Error Percentage     True
+hcheck_interval 60                                                  Health Check Interval            True+
+hcheck_mode     nonactive                                           Health Check Mode                True+
+lun_id          0x7102000000000000                                  Logical Unit Number ID           False
+max_transfer    0x80000                                             Maximum TRANSFER Size            True
+pvid            00f6db0aa99100020000000000000000                    Physical volume identifier       False
+queue_depth     20                                                  Queue DEPTH                      True+
+reserve_policy  no_reserve                                          Reserve Policy                   True+
+rw_timeout      30                                                  READ/WRITE time out value        True
+size_in_mb      307200                                              Size in Megabytes                False
+timeout_policy  fail_path                                           Timeout Policy                   True+
+unique_id       33213600507680C8100D0880000000000710204214503IBMfcp Unique device identifier         False
+ww_name         0x500507680c117102                                  FC World Wide Name               False
+#@sanmig end rc=0
+#@sanmig cmd: lsmpio -ql hdisk5
+Device:  hdisk5
+               Vendor Id:  IBM
+              Product Id:  2145
+                Revision:  8888
+                Capacity:  300.00GiB
+            Machine Type:  2145
+            Model Number:  8A2
+              Host Group:  
+             Volume Name:  
+           Volume Serial:  600507680C8100D08800000000007102 (Page 83 NAA)
+#@sanmig end rc=0
+#@sanmig cmd: bootinfo -s hdisk5
+307200
+#@sanmig end rc=0
+#@sanmig cmd: lscfg -vl hdisk5
+  hdisk5           U78D2.001.WZS0ABC-P1-C2-T1-W500507680C117102-L7102000000000000 MPIO IBM 2145 FC Disk
+
+        Manufacturer................IBM
+        Machine Type and Model......2145
+        ROS Level and ID............2E313120
+        Serial Number...............00007102
+        Device Specific.(Z0)........0000063268181002
+#@sanmig end rc=0
+#@sanmig cmd: lsattr -El hdisk6
+PCM             PCM/friend/fcpother                                 Path Control Module              False
+PR_key_value    none                                                Persistant Reserve Key Value     True+
+algorithm       shortest_queue                                      Algorithm                        True+
+clr_q           no                                                  Device CLEARS its Queue on error True
+dist_err_pcnt   0                                                   Distributed Error Percentage     True
+hcheck_interval 60                                                  Health Check Interval            True+
+hcheck_mode     nonactive                                           Health Check Mode                True+
+lun_id          0x7103000000000000                                  Logical Unit Number ID           False
+max_transfer    0x80000                                             Maximum TRANSFER Size            True
+pvid            00f6db0acaa000090000000000000000                    Physical volume identifier       False
+queue_depth     20                                                  Queue DEPTH                      True+
+reserve_policy  no_reserve                                          Reserve Policy                   True+
+rw_timeout      30                                                  READ/WRITE time out value        True
+size_in_mb      2048                                                Size in Megabytes                False
+timeout_policy  fail_path                                           Timeout Policy                   True+
+unique_id       33213600507680C8100D0880000000000710304214503IBMfcp Unique device identifier         False
+ww_name         0x500507680c117103                                  FC World Wide Name               False
+#@sanmig end rc=0
+#@sanmig cmd: lsmpio -ql hdisk6
+Device:  hdisk6
+               Vendor Id:  IBM
+              Product Id:  2145
+                Revision:  8888
+                Capacity:  2.00GiB
+            Machine Type:  2145
+            Model Number:  8A2
+              Host Group:  
+             Volume Name:  
+           Volume Serial:  600507680C8100D08800000000007103 (Page 83 NAA)
+#@sanmig end rc=0
+#@sanmig cmd: bootinfo -s hdisk6
+2048
+#@sanmig end rc=0
+#@sanmig cmd: lscfg -vl hdisk6
+  hdisk6           U78D2.001.WZS0ABC-P1-C2-T1-W500507680C117103-L7103000000000000 MPIO IBM 2145 FC Disk
+
+        Manufacturer................IBM
+        Machine Type and Model......2145
+        ROS Level and ID............2E313120
+        Serial Number...............00007103
+        Device Specific.(Z0)........0000063268181002
+#@sanmig end rc=0
+#@sanmig cmd: lspath
+Enabled hdisk0 sas0
+Enabled hdisk4 fscsi0
+Enabled hdisk4 fscsi1
+Enabled hdisk5 fscsi0
+Enabled hdisk5 fscsi1
+Enabled hdisk6 fscsi0
+Enabled hdisk6 fscsi1
+#@sanmig end rc=0
+#@sanmig cmd: lsmpio
+name     path_id  status   path_status  parent  connection
+
+hdisk4   0        Enabled  Opt,Sel      fscsi0  500507680c110000,7101000000000000
+hdisk4   1        Enabled  Sel          fscsi1  500507680c110001,7101000000000000
+hdisk5   0        Enabled  Opt,Sel      fscsi0  500507680c110000,7102000000000000
+hdisk5   1        Enabled  Sel          fscsi1  500507680c110001,7102000000000000
+hdisk6   0        Enabled  Opt,Sel      fscsi0  500507680c110000,7103000000000000
+hdisk6   1        Enabled  Sel          fscsi1  500507680c110001,7103000000000000
+#@sanmig end rc=0
+#@sanmig cmd: lscfg -vl fcs0
+  fcs0             U78D2.001.WZS0ABC-P1-C2-T1  16Gb PCIe3 2-Port FC Adapter (df1000e21410f103)
+        Part Number.................01FT695
+        Serial Number...............1A8270057D
+        Network Address.............10000090FA000057
+        ROS Level and ID............02781174
+        Device Specific.(Z0)........31004549
+#@sanmig end rc=0
+#@sanmig cmd: lscfg -vl fcs1
+  fcs1             U78D2.001.WZS0ABC-P1-C2-T2  16Gb PCIe3 2-Port FC Adapter (df1000e21410f103)
+        Part Number.................01FT695
+        Serial Number...............1A8270057D
+        Network Address.............10000090FA000058
+        ROS Level and ID............02781174
+        Device Specific.(Z0)........31004549
+#@sanmig end rc=0
+#@sanmig cmd: lsattr -El fscsi0
+attach        switch     How this adapter is CONNECTED          False
+dyntrk        yes        Dynamic Tracking of FC Devices         True+
+fc_err_recov  fast_fail  FC Fabric Event Error RECOVERY Policy  True+
+scsi_id       0x10200    Adapter SCSI ID                        False
+sw_fc_class   3          FC Class for Fabric                    True
+#@sanmig end rc=0
+#@sanmig cmd: lsattr -El fscsi1
+attach        switch     How this adapter is CONNECTED          False
+dyntrk        yes        Dynamic Tracking of FC Devices         True+
+fc_err_recov  fast_fail  FC Fabric Event Error RECOVERY Policy  True+
+scsi_id       0x10200    Adapter SCSI ID                        False
+sw_fc_class   3          FC Class for Fabric                    True
+#@sanmig end rc=0
+#@sanmig cmd: bootinfo -b
+hdisk0
+#@sanmig end rc=0
+#@sanmig cmd: bootlist -m normal -o
+hdisk0 blv=hd5 pathid=0
+#@sanmig end rc=0
+#@sanmig cmd: lsps -a
+Page Space      Physical Volume   Volume Group    Size %Used   Active    Auto    Type   Chksum
+hd6             hdisk0            rootvg          8192MB     2     yes     yes      lv      0
+#@sanmig end rc=0
+#@sanmig cmd: sysdumpdev -l
+primary              /dev/lg_dumplv
+secondary            /dev/sysdumpnull
+copy directory       /var/adm/ras
+forced copy flag     TRUE
+always allow dump    FALSE
+dump compression     ON
+type of dump         fw-assisted
+full memory dump     disallow
+#@sanmig end rc=0
+#@sanmig cmd: lsvg
+rootvg
+appvg
+#@sanmig end rc=0
+#@sanmig cmd: lsvg -o
+rootvg
+appvg
+#@sanmig end rc=0
+#@sanmig cmd: lsvg rootvg
+VOLUME GROUP:       rootvg                   VG IDENTIFIER:  00f6db0a00004c00000001000000b99a
+VG STATE:           active                   PP SIZE:        256 megabyte(s)
+VG PERMISSION:      read/write               TOTAL PPs:      1117 (285952 megabytes)
+MAX LVs:            256                      FREE PPs:       961 (246016 megabytes)
+LVs:                12                       USED PPs:       156 (39936 megabytes)
+OPEN LVs:           12                       QUORUM:         1 (Enabled)
+TOTAL PVs:          1                        VG DESCRIPTORS: 2
+STALE PVs:          0                        STALE PPs:      0
+ACTIVE PVs:         1                        AUTO ON:        yes
+MAX PPs per VG:     32768                    MAX PVs:        1024
+LTG size (Dynamic): 512 kilobyte(s)          AUTO SYNC:      no
+HOT SPARE:          no                       BB POLICY:      relocatable
+MIRROR POOL STRICT: off
+PV RESTRICTION:     none                     INFINITE RETRY: no
+DISK BLOCK SIZE:    512                      CRITICAL VG:    no
+FS SYNC OPTION:     no                       CRITICAL PVs:   no
+ENCRYPTION:         no
+#@sanmig end rc=0
+#@sanmig cmd: lsvg -l rootvg
+rootvg:
+LV NAME             TYPE       LPs     PPs     PVs  LV STATE      MOUNT POINT
+hd5                 boot       1       1       1    open/syncd    N/A
+hd6                 paging     32      32      1    open/syncd    N/A
+hd8                 jfs2log    1       1       1    open/syncd    N/A
+hd4                 jfs2       16      16      1    open/syncd    /
+hd2                 jfs2       32      32      1    open/syncd    /usr
+hd9var              jfs2       16      16      1    open/syncd    /var
+hd3                 jfs2       16      16      1    open/syncd    /tmp
+hd1                 jfs2       8       8       1    open/syncd    /home
+hd10opt             jfs2       16      16      1    open/syncd    /opt
+hd11admin           jfs2       1       1       1    open/syncd    /admin
+lg_dumplv           sysdump    16      16      1    closed/syncd  N/A
+livedump            jfs2       1       1       1    open/syncd    /var/adm/ras/livedump
+#@sanmig end rc=0
+#@sanmig cmd: lsvg -p rootvg
+rootvg:
+PV_NAME           PV STATE          TOTAL PPs   FREE PPs    FREE DISTRIBUTION
+hdisk0            active            1117        961         192..192..192..192..193
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd5
+LOGICAL VOLUME:     hd5                    VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.1 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               boot                   WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                1                      PPs:            1
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        N/A                    LABEL:          N/A
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd6
+LOGICAL VOLUME:     hd6                    VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.2 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               paging                 WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                32                     PPs:            32
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        N/A                    LABEL:          N/A
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd8
+LOGICAL VOLUME:     hd8                    VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.3 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2log                WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                1                      PPs:            1
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        N/A                    LABEL:          N/A
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd4
+LOGICAL VOLUME:     hd4                    VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.4 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2                   WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                16                     PPs:            16
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        /                      LABEL:          /
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd2
+LOGICAL VOLUME:     hd2                    VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.5 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2                   WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                32                     PPs:            32
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        /usr                   LABEL:          /usr
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd9var
+LOGICAL VOLUME:     hd9var                 VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.6 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2                   WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                16                     PPs:            16
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        /var                   LABEL:          /var
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd3
+LOGICAL VOLUME:     hd3                    VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.7 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2                   WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                16                     PPs:            16
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        /tmp                   LABEL:          /tmp
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd1
+LOGICAL VOLUME:     hd1                    VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.8 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2                   WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                8                      PPs:            8
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        /home                  LABEL:          /home
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd10opt
+LOGICAL VOLUME:     hd10opt                VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.9 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2                   WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                16                     PPs:            16
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        /opt                   LABEL:          /opt
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd11admin
+LOGICAL VOLUME:     hd11admin              VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.10 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2                   WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                1                      PPs:            1
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        /admin                 LABEL:          /admin
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv lg_dumplv
+LOGICAL VOLUME:     lg_dumplv              VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.11 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       closed/syncd
+TYPE:               sysdump                WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                16                     PPs:            16
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        N/A                    LABEL:          N/A
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv livedump
+LOGICAL VOLUME:     livedump               VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.12 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2                   WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                1                      PPs:            1
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        /var/adm/ras/livedump  LABEL:          /var/adm/ras/livedump
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lspv -l hdisk0
+hdisk0:
+LV NAME               LPs     PPs     DISTRIBUTION          MOUNT POINT
+hd5                   1       1       00..01..00..00..00    N/A
+hd6                   32      32      00..32..00..00..00    N/A
+hd8                   1       1       00..01..00..00..00    N/A
+hd4                   16      16      00..16..00..00..00    /
+hd2                   32      32      00..32..00..00..00    /usr
+hd9var                16      16      00..16..00..00..00    /var
+hd3                   16      16      00..16..00..00..00    /tmp
+hd1                   8       8       00..08..00..00..00    /home
+hd10opt               16      16      00..16..00..00..00    /opt
+hd11admin             1       1       00..01..00..00..00    /admin
+lg_dumplv             16      16      00..16..00..00..00    N/A
+livedump              1       1       00..01..00..00..00    /var/adm/ras/livedump
+#@sanmig end rc=0
+#@sanmig cmd: lsvg appvg
+VOLUME GROUP:       appvg                    VG IDENTIFIER:  00f6db0a00004c000000010000009aab
+VG STATE:           active                   PP SIZE:        256 megabyte(s)
+VG PERMISSION:      read/write               TOTAL PPs:      2398 (613888 megabytes)
+MAX LVs:            256                      FREE PPs:       197 (50432 megabytes)
+LVs:                3                        USED PPs:       2201 (563456 megabytes)
+OPEN LVs:           3                        QUORUM:         1 (Disabled)
+TOTAL PVs:          2                        VG DESCRIPTORS: 2
+STALE PVs:          0                        STALE PPs:      0
+ACTIVE PVs:         2                        AUTO ON:        no
+Concurrent:         Enhanced-Capable         Auto-Concurrent: Disabled
+VG Mode:            Concurrent
+Node ID:            1                        Active Nodes:       2
+MAX PPs per VG:     32768                    MAX PVs:        1024
+LTG size (Dynamic): 512 kilobyte(s)          AUTO SYNC:      no
+HOT SPARE:          no                       BB POLICY:      relocatable
+MIRROR POOL STRICT: off
+PV RESTRICTION:     none                     INFINITE RETRY: no
+DISK BLOCK SIZE:    512                      CRITICAL VG:    no
+FS SYNC OPTION:     no                       CRITICAL PVs:   no
+ENCRYPTION:         no
+#@sanmig end rc=0
+#@sanmig cmd: lsvg -l appvg
+appvg:
+LV NAME             TYPE       LPs     PPs     PVs  LV STATE      MOUNT POINT
+apploglv            jfs2log    1       1       1    open/syncd    N/A
+applv01             jfs2       1200    1200    1    open/syncd    /app
+applv02             jfs2       1000    1000    1    open/syncd    /appdata
+#@sanmig end rc=0
+#@sanmig cmd: lsvg -p appvg
+appvg:
+PV_NAME           PV STATE          TOTAL PPs   FREE PPs    FREE DISTRIBUTION
+hdisk4            active            1199        -2          -1..-1..-1..-1..02
+hdisk5            active            1199        199         39..39..39..39..43
+#@sanmig end rc=0
+#@sanmig cmd: lslv apploglv
+LOGICAL VOLUME:     apploglv               VOLUME GROUP:   appvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.1 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2log                WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                1                      PPs:            1
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        N/A                    LABEL:          None
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv applv01
+LOGICAL VOLUME:     applv01                VOLUME GROUP:   appvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.2 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2                   WRITE VERIFY:   off
+MAX LPs:            1200                   PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                1200                   PPs:            1200
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        /app                   LABEL:          /app
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv applv02
+LOGICAL VOLUME:     applv02                VOLUME GROUP:   appvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.3 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2                   WRITE VERIFY:   off
+MAX LPs:            1000                   PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                1000                   PPs:            1000
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        /appdata               LABEL:          /appdata
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lspv -l hdisk4
+hdisk4:
+LV NAME               LPs     PPs     DISTRIBUTION          MOUNT POINT
+apploglv              1       1       00..01..00..00..00    N/A
+applv01               1200    1200    00..1200..00..00..00  /app
+#@sanmig end rc=0
+#@sanmig cmd: lspv -l hdisk5
+hdisk5:
+LV NAME               LPs     PPs     DISTRIBUTION          MOUNT POINT
+applv02               1000    1000    00..1000..00..00..00  /appdata
+#@sanmig end rc=0
+#@sanmig cmd: df -g
+Filesystem    GB blocks      Free %Used    Iused %Iused Mounted on
+/dev/hd4           4.00      1.40   65%    12345     1% /
+/dev/hd2           8.00      2.80   65%    12345     1% /usr
+/dev/hd9var        4.00      1.40   65%    12345     1% /var
+/dev/hd3           4.00      1.40   65%    12345     1% /tmp
+/dev/hd1           2.00      0.70   65%    12345     1% /home
+/dev/hd10opt       4.00      1.40   65%    12345     1% /opt
+/dev/hd11admin     0.25      0.09   65%    12345     1% /admin
+/dev/livedump      0.25      0.09   65%    12345     1% /var/adm/ras/livedump
+/dev/applv01     300.00    105.00   65%    12345     1% /app
+/dev/applv02     250.00     87.50   65%    12345     1% /appdata
+/proc                 -         -    -         -      - /proc
+#@sanmig end rc=0
+#@sanmig cmd: cat /etc/filesystems
+* @(#)filesystems @(#)29        1.22  src/bos/etc/filesystems/filesystems, cmdfs, bos720, 1335A_720 10/14/13 01:24:05
+*
+
+/:
+        dev             = /dev/hd4
+        vfs             = jfs2
+        log             = /dev/hd8
+        mount           = automatic
+        check           = false
+        options         = rw
+        account         = false
+
+/usr:
+        dev             = /dev/hd2
+        vfs             = jfs2
+        log             = /dev/hd8
+        mount           = automatic
+        check           = false
+        options         = rw
+        account         = false
+
+/var:
+        dev             = /dev/hd9var
+        vfs             = jfs2
+        log             = /dev/hd8
+        mount           = automatic
+        check           = false
+        options         = rw
+        account         = false
+
+/tmp:
+        dev             = /dev/hd3
+        vfs             = jfs2
+        log             = /dev/hd8
+        mount           = automatic
+        check           = false
+        options         = rw
+        account         = false
+
+/home:
+        dev             = /dev/hd1
+        vfs             = jfs2
+        log             = /dev/hd8
+        mount           = automatic
+        check           = false
+        options         = rw
+        account         = false
+
+/opt:
+        dev             = /dev/hd10opt
+        vfs             = jfs2
+        log             = /dev/hd8
+        mount           = automatic
+        check           = false
+        options         = rw
+        account         = false
+
+/admin:
+        dev             = /dev/hd11admin
+        vfs             = jfs2
+        log             = /dev/hd8
+        mount           = automatic
+        check           = false
+        options         = rw
+        account         = false
+
+/var/adm/ras/livedump:
+        dev             = /dev/livedump
+        vfs             = jfs2
+        log             = /dev/hd8
+        mount           = automatic
+        check           = false
+        options         = rw
+        account         = false
+
+/app:
+        dev             = /dev/applv01
+        vfs             = jfs2
+        log             = /dev/apploglv
+        mount           = false
+        check           = false
+        options         = rw
+        account         = false
+
+/appdata:
+        dev             = /dev/applv02
+        vfs             = jfs2
+        log             = /dev/apploglv
+        mount           = false
+        check           = false
+        options         = rw
+        account         = false
+#@sanmig end rc=0
+#@sanmig cmd: mount
+  node       mounted        mounted over    vfs       date        options
+-------- ---------------  ---------------  ------ ------------ ---------------
+         /dev/hd4         /                jfs2   Nov 20 09:12 rw,log=INLINE
+         /dev/hd2         /usr             jfs2   Nov 20 09:12 rw,log=INLINE
+         /dev/hd9var      /var             jfs2   Nov 20 09:12 rw,log=INLINE
+         /dev/hd3         /tmp             jfs2   Nov 20 09:12 rw,log=INLINE
+         /dev/hd1         /home            jfs2   Nov 20 09:12 rw,log=INLINE
+         /dev/hd10opt     /opt             jfs2   Nov 20 09:12 rw,log=INLINE
+         /dev/hd11admin   /admin           jfs2   Nov 20 09:12 rw,log=INLINE
+         /dev/livedump    /var/adm/ras/livedump jfs2   Nov 20 09:12 rw,log=INLINE
+         /dev/applv01     /app             jfs2   Nov 20 09:12 rw,log=INLINE
+         /dev/applv02     /appdata         jfs2   Nov 20 09:12 rw,log=INLINE
+#@sanmig end rc=0
+#@sanmig cmd: ps -ef | grep pmon
+#@sanmig end rc=0
+#@sanmig cmd: ls -l /dev/r* (owner not root)
+#@sanmig end rc=0
+#@sanmig cmd: ls -l /dev/rhdisk*
+crw-------    1 root     system       18,  0 Nov 20 09:10 /dev/rhdisk0
+crw-------    1 root     system       18,  4 Nov 20 09:10 /dev/rhdisk4
+crw-------    1 root     system       18,  5 Nov 20 09:10 /dev/rhdisk5
+crw-------    1 root     system       18,  6 Nov 20 09:10 /dev/rhdisk6
+#@sanmig end rc=0
+#@sanmig cmd: find oracle dirs -type l (to /dev)
+#@sanmig end rc=0
+#@sanmig cmd: /usr/es/sbin/cluster/utilities/clRGinfo
+-----------------------------------------------------------------------------
+Group Name                   State            Node
+-----------------------------------------------------------------------------
+app_rg                       ONLINE           hanode1
+                             OFFLINE          hanode2
+#@sanmig end rc=0
+#@sanmig cmd: /usr/es/sbin/cluster/utilities/clmgr -v query resource_group
+NAME="app_rg"
+CURRENT_NODE="hanode1"
+NODES="hanode1 hanode2"
+STATE="ONLINE"
+TYPE=""
+STARTUP="OHN"
+FALLOVER="FNPN"
+FALLBACK="NFB"
+SERVICE_LABEL="appsvc"
+VOLUME_GROUP="appvg"
+FORCED_VARYON="false"
+VG_AUTO_IMPORT="false"
+APPLICATIONS="app_ctl"
+#@sanmig end rc=0
+#@sanmig cmd: /usr/es/sbin/cluster/utilities/clmgr query cluster
+CLUSTER_NAME="hacl01"
+CLUSTER_ID="1556389771"
+STATE="STABLE"
+TYPE="NSC"
+VERSION="7.2.7"
+VERSION_NUMBER="23"
+NODES="hanode1 hanode2"
+REPOSITORIES="hdisk6 (00f6db0acaa00009)"
+HEARTBEAT_TYPE="unicast"
+#@sanmig end rc=0
+#@sanmig cmd: lscluster -d
+Storage Interface Query
+
+Cluster Name: hacl01
+Cluster UUID: 4f5e6a1c-8d2b-11ef-8001-fa163e1b2c3d
+Number of nodes reporting = 2
+Number of nodes expected = 2
+
+Node hanode1
+Node UUID = 4f5f0d26-8d2b-11ef-8001-fa163e1b2c3d
+Number of disks discovered = 1
+        hdisk6:
+                State : UP
+                uDid  : 33213600507680C8100D0880000000000710304214503IBMfcp
+                uUid  : 1b0fdcbd-3d6e-77a1-0a5c-0e3d5a6b7c8d
+                Site uUid : 51735173-5173-5173-5173-517351735173
+                Type  : REPDISK
+#@sanmig end rc=0
+#@sanmig cmd: lscluster -m
+Node name: hanode1
+Cluster shorthand id for node: 1
+State of node: UP  NODE_LOCAL
+
+Node name: hanode2
+Cluster shorthand id for node: 1
+State of node: UP
+#@sanmig end rc=0
+#@sanmig cmd: errpt | head -60
+IDENTIFIER TIMESTAMP  T C RESOURCE_NAME  DESCRIPTION
+A6DF45AA   1120091026 I O RMCdaemon      The daemon is started.
+9DBCFDEE   1120090926 T O errdemon       ERROR LOGGING TURNED ON
+#@sanmig end rc=0
+#@sanmig done
+
+#@sanmig host hanode2 role=lpar version=1 date=2026-11-28T10:15:02 user=root
+#@sanmig cmd: oslevel -s
+7200-05-06-2320
+#@sanmig end rc=0
+#@sanmig cmd: uname -L
+6 hanode2
+#@sanmig end rc=0
+#@sanmig cmd: hostname
+hanode2
+#@sanmig end rc=0
+#@sanmig cmd: prtconf
+System Model: IBM,9009-42A
+Machine Serial Number: 78ABCDE
+Processor Type: PowerPC_POWER9
+Processor Implementation Mode: POWER 9
+Number Of Processors: 4
+Processor Clock Speed: 3800 MHz
+CPU Type: 64-bit
+Kernel Type: 64-bit
+LPAR Info: 6 hanode2
+Memory Size: 65536 MB
+Good Memory Size: 65536 MB
+Platform Firmware level: VL950_111
+Firmware Version: IBM,FW950.80 (VL950_111)
+Console Login: enable
+Auto Restart: true
+Full Core: false
+ 
+Network Information
+        Host Name: hanode2
+        IP Address: 10.40.1.42
+#@sanmig end rc=0
+#@sanmig cmd: lslpp -L (storage, cluster)
+cluster.es.server.rte:7.2.7.2
+devices.fcp.disk.rte:7.2.5.200
+#@sanmig end rc=0
+#@sanmig cmd: manage_disk_drivers -l
+Device              Present Driver        Driver Options
+2810XIV             AIX_AAPCM             AIX_AAPCM,AIX_non_MPIO
+DS4100              AIX_APPCM             AIX_APPCM
+DS5100/DS5300       AIX_APPCM             AIX_APPCM
+IBMSVC              AIX_AAPCM           NO_OVERRIDE,AIX_AAPCM,AIX_non_MPIO
+2107DS8K            AIX_AAPCM           NO_OVERRIDE,AIX_AAPCM,AIX_non_MPIO
+#@sanmig end rc=0
+#@sanmig cmd: lsdev -Cc disk
+hdisk0          Available 00-08-00  SAS Disk Drive
+hdisk4          Available 00-08-00  SAS Disk Drive
+hdisk5          Available 04-00-02  MPIO IBM 2145 FC Disk
+hdisk6          Available 04-00-02  MPIO IBM 2145 FC Disk
+hdisk7          Available 04-00-02  MPIO IBM 2145 FC Disk
+#@sanmig end rc=0
+#@sanmig cmd: lsdev -Cc adapter
+fcs0            Available 04-00     16Gb PCIe3 2-Port FC Adapter (df1000e21410f103)
+fcs1            Available 04-01     16Gb PCIe3 2-Port FC Adapter (df1000e21410f103)
+#@sanmig end rc=0
+#@sanmig cmd: lspv
+hdisk0          00f6db0a5a5a0002                    rootvg          active
+hdisk4          none                                None
+hdisk5          00f6db0aa9910001                    appvg           concurrent
+hdisk6          00f6db0aa9910002                    appvg           concurrent
+hdisk7          00f6db0acaa00009                    caavg_private
+#@sanmig end rc=0
+#@sanmig cmd: lspv -u
+hdisk0          00f6db0a5a5a0002                    rootvg          active                                                                   538453db-daa6-0a5c-0e3d-0000004c3e2f
+hdisk4          none                                None                                                                                     538453db-daa6-0a5c-0e3d-0000004c3e2f
+hdisk5          00f6db0aa9910001                    appvg           concurrent  33213600507680C8100D0880000000000710104214503IBMfcp          1aeee088-2b0e-0a5c-0e3d-0006bb2632a3
+hdisk6          00f6db0aa9910002                    appvg           concurrent  33213600507680C8100D0880000000000710204214503IBMfcp          b9265a39-c945-0a5c-0e3d-0006bb357246
+hdisk7          00f6db0acaa00009                    caavg_private               33213600507680C8100D0880000000000710304214503IBMfcp          575dd3eb-677d-0a5c-0e3d-0006bb44b1e9
+#@sanmig end rc=0
+#@sanmig cmd: lsattr -El hdisk0
+PCM             PCM/friend/sissas                                   Path Control Module              False
+algorithm       fail_over                                           Algorithm                        True
+hcheck_interval 60                                                  Health Check Interval            True+
+max_transfer    0x80000                                             Maximum TRANSFER Size            True
+pvid            00f6db0a5a5a00020000000000000000                    Physical volume identifier       False
+queue_depth     16                                                  Queue DEPTH                      True
+reserve_policy  single_path                                         Reserve Policy                   True+
+size_in_mb      286102                                              Size in Megabytes                False
+unique_id       28135000C500A1B2C3D40AST600MM0009 03IBMsas          Unique device identifier         False
+#@sanmig end rc=0
+#@sanmig cmd: bootinfo -s hdisk0
+286102
+#@sanmig end rc=0
+#@sanmig cmd: lscfg -vl hdisk0
+  hdisk0           U78D2.001.WZS0ABC-P2-D1                            SAS Disk Drive
+#@sanmig end rc=0
+#@sanmig cmd: lsattr -El hdisk4
+PCM             PCM/friend/sissas                                   Path Control Module              False
+algorithm       fail_over                                           Algorithm                        True
+hcheck_interval 60                                                  Health Check Interval            True+
+max_transfer    0x80000                                             Maximum TRANSFER Size            True
+pvid            none                                                Physical volume identifier       False
+queue_depth     16                                                  Queue DEPTH                      True
+reserve_policy  single_path                                         Reserve Policy                   True+
+size_in_mb      286102                                              Size in Megabytes                False
+unique_id       28135000C500A1B2C3D40AST600MM0009 03IBMsas          Unique device identifier         False
+#@sanmig end rc=0
+#@sanmig cmd: bootinfo -s hdisk4
+286102
+#@sanmig end rc=0
+#@sanmig cmd: lscfg -vl hdisk4
+  hdisk4           U78D2.001.WZS0ABC-P2-D1                            SAS Disk Drive
+#@sanmig end rc=0
+#@sanmig cmd: lsattr -El hdisk5
+PCM             PCM/friend/fcpother                                 Path Control Module              False
+PR_key_value    none                                                Persistant Reserve Key Value     True+
+algorithm       shortest_queue                                      Algorithm                        True+
+clr_q           no                                                  Device CLEARS its Queue on error True
+dist_err_pcnt   0                                                   Distributed Error Percentage     True
+hcheck_interval 60                                                  Health Check Interval            True+
+hcheck_mode     nonactive                                           Health Check Mode                True+
+lun_id          0x7101000000000000                                  Logical Unit Number ID           False
+max_transfer    0x80000                                             Maximum TRANSFER Size            True
+pvid            00f6db0aa99100010000000000000000                    Physical volume identifier       False
+queue_depth     20                                                  Queue DEPTH                      True+
+reserve_policy  no_reserve                                          Reserve Policy                   True+
+rw_timeout      30                                                  READ/WRITE time out value        True
+size_in_mb      307200                                              Size in Megabytes                False
+timeout_policy  fail_path                                           Timeout Policy                   True+
+unique_id       33213600507680C8100D0880000000000710104214503IBMfcp Unique device identifier         False
+ww_name         0x500507680c117101                                  FC World Wide Name               False
+#@sanmig end rc=0
+#@sanmig cmd: lsmpio -ql hdisk5
+Device:  hdisk5
+               Vendor Id:  IBM
+              Product Id:  2145
+                Revision:  8888
+                Capacity:  300.00GiB
+            Machine Type:  2145
+            Model Number:  8A2
+              Host Group:  
+             Volume Name:  
+           Volume Serial:  600507680C8100D08800000000007101 (Page 83 NAA)
+#@sanmig end rc=0
+#@sanmig cmd: bootinfo -s hdisk5
+307200
+#@sanmig end rc=0
+#@sanmig cmd: lscfg -vl hdisk5
+  hdisk5           U78D2.001.WZS0ABC-P1-C2-T1-W500507680C117101-L7101000000000000 MPIO IBM 2145 FC Disk
+
+        Manufacturer................IBM
+        Machine Type and Model......2145
+        ROS Level and ID............2E313120
+        Serial Number...............00007101
+        Device Specific.(Z0)........0000063268181002
+#@sanmig end rc=0
+#@sanmig cmd: lsattr -El hdisk6
+PCM             PCM/friend/fcpother                                 Path Control Module              False
+PR_key_value    none                                                Persistant Reserve Key Value     True+
+algorithm       shortest_queue                                      Algorithm                        True+
+clr_q           no                                                  Device CLEARS its Queue on error True
+dist_err_pcnt   0                                                   Distributed Error Percentage     True
+hcheck_interval 60                                                  Health Check Interval            True+
+hcheck_mode     nonactive                                           Health Check Mode                True+
+lun_id          0x7102000000000000                                  Logical Unit Number ID           False
+max_transfer    0x80000                                             Maximum TRANSFER Size            True
+pvid            00f6db0aa99100020000000000000000                    Physical volume identifier       False
+queue_depth     20                                                  Queue DEPTH                      True+
+reserve_policy  no_reserve                                          Reserve Policy                   True+
+rw_timeout      30                                                  READ/WRITE time out value        True
+size_in_mb      307200                                              Size in Megabytes                False
+timeout_policy  fail_path                                           Timeout Policy                   True+
+unique_id       33213600507680C8100D0880000000000710204214503IBMfcp Unique device identifier         False
+ww_name         0x500507680c117102                                  FC World Wide Name               False
+#@sanmig end rc=0
+#@sanmig cmd: lsmpio -ql hdisk6
+Device:  hdisk6
+               Vendor Id:  IBM
+              Product Id:  2145
+                Revision:  8888
+                Capacity:  300.00GiB
+            Machine Type:  2145
+            Model Number:  8A2
+              Host Group:  
+             Volume Name:  
+           Volume Serial:  600507680C8100D08800000000007102 (Page 83 NAA)
+#@sanmig end rc=0
+#@sanmig cmd: bootinfo -s hdisk6
+307200
+#@sanmig end rc=0
+#@sanmig cmd: lscfg -vl hdisk6
+  hdisk6           U78D2.001.WZS0ABC-P1-C2-T1-W500507680C117102-L7102000000000000 MPIO IBM 2145 FC Disk
+
+        Manufacturer................IBM
+        Machine Type and Model......2145
+        ROS Level and ID............2E313120
+        Serial Number...............00007102
+        Device Specific.(Z0)........0000063268181002
+#@sanmig end rc=0
+#@sanmig cmd: lsattr -El hdisk7
+PCM             PCM/friend/fcpother                                 Path Control Module              False
+PR_key_value    none                                                Persistant Reserve Key Value     True+
+algorithm       shortest_queue                                      Algorithm                        True+
+clr_q           no                                                  Device CLEARS its Queue on error True
+dist_err_pcnt   0                                                   Distributed Error Percentage     True
+hcheck_interval 60                                                  Health Check Interval            True+
+hcheck_mode     nonactive                                           Health Check Mode                True+
+lun_id          0x7103000000000000                                  Logical Unit Number ID           False
+max_transfer    0x80000                                             Maximum TRANSFER Size            True
+pvid            00f6db0acaa000090000000000000000                    Physical volume identifier       False
+queue_depth     20                                                  Queue DEPTH                      True+
+reserve_policy  no_reserve                                          Reserve Policy                   True+
+rw_timeout      30                                                  READ/WRITE time out value        True
+size_in_mb      2048                                                Size in Megabytes                False
+timeout_policy  fail_path                                           Timeout Policy                   True+
+unique_id       33213600507680C8100D0880000000000710304214503IBMfcp Unique device identifier         False
+ww_name         0x500507680c117103                                  FC World Wide Name               False
+#@sanmig end rc=0
+#@sanmig cmd: lsmpio -ql hdisk7
+Device:  hdisk7
+               Vendor Id:  IBM
+              Product Id:  2145
+                Revision:  8888
+                Capacity:  2.00GiB
+            Machine Type:  2145
+            Model Number:  8A2
+              Host Group:  
+             Volume Name:  
+           Volume Serial:  600507680C8100D08800000000007103 (Page 83 NAA)
+#@sanmig end rc=0
+#@sanmig cmd: bootinfo -s hdisk7
+2048
+#@sanmig end rc=0
+#@sanmig cmd: lscfg -vl hdisk7
+  hdisk7           U78D2.001.WZS0ABC-P1-C2-T1-W500507680C117103-L7103000000000000 MPIO IBM 2145 FC Disk
+
+        Manufacturer................IBM
+        Machine Type and Model......2145
+        ROS Level and ID............2E313120
+        Serial Number...............00007103
+        Device Specific.(Z0)........0000063268181002
+#@sanmig end rc=0
+#@sanmig cmd: lspath
+Enabled hdisk0 sas0
+Enabled hdisk4 sas0
+Enabled hdisk5 fscsi0
+Enabled hdisk5 fscsi1
+Enabled hdisk6 fscsi0
+Enabled hdisk6 fscsi1
+Enabled hdisk7 fscsi0
+Enabled hdisk7 fscsi1
+#@sanmig end rc=0
+#@sanmig cmd: lsmpio
+name     path_id  status   path_status  parent  connection
+
+hdisk5   0        Enabled  Opt,Sel      fscsi0  500507680c110000,7101000000000000
+hdisk5   1        Enabled  Sel          fscsi1  500507680c110001,7101000000000000
+hdisk6   0        Enabled  Opt,Sel      fscsi0  500507680c110000,7102000000000000
+hdisk6   1        Enabled  Sel          fscsi1  500507680c110001,7102000000000000
+hdisk7   0        Enabled  Opt,Sel      fscsi0  500507680c110000,7103000000000000
+hdisk7   1        Enabled  Sel          fscsi1  500507680c110001,7103000000000000
+#@sanmig end rc=0
+#@sanmig cmd: lscfg -vl fcs0
+  fcs0             U78D2.001.WZS0ABC-P1-C2-T1  16Gb PCIe3 2-Port FC Adapter (df1000e21410f103)
+        Part Number.................01FT695
+        Serial Number...............1A8270057D
+        Network Address.............10000090FA000067
+        ROS Level and ID............02781174
+        Device Specific.(Z0)........31004549
+#@sanmig end rc=0
+#@sanmig cmd: lscfg -vl fcs1
+  fcs1             U78D2.001.WZS0ABC-P1-C2-T2  16Gb PCIe3 2-Port FC Adapter (df1000e21410f103)
+        Part Number.................01FT695
+        Serial Number...............1A8270057D
+        Network Address.............10000090FA000068
+        ROS Level and ID............02781174
+        Device Specific.(Z0)........31004549
+#@sanmig end rc=0
+#@sanmig cmd: lsattr -El fscsi0
+attach        switch     How this adapter is CONNECTED          False
+dyntrk        yes        Dynamic Tracking of FC Devices         True+
+fc_err_recov  fast_fail  FC Fabric Event Error RECOVERY Policy  True+
+scsi_id       0x10200    Adapter SCSI ID                        False
+sw_fc_class   3          FC Class for Fabric                    True
+#@sanmig end rc=0
+#@sanmig cmd: lsattr -El fscsi1
+attach        switch     How this adapter is CONNECTED          False
+dyntrk        yes        Dynamic Tracking of FC Devices         True+
+fc_err_recov  fast_fail  FC Fabric Event Error RECOVERY Policy  True+
+scsi_id       0x10200    Adapter SCSI ID                        False
+sw_fc_class   3          FC Class for Fabric                    True
+#@sanmig end rc=0
+#@sanmig cmd: bootinfo -b
+hdisk0
+#@sanmig end rc=0
+#@sanmig cmd: bootlist -m normal -o
+hdisk0 blv=hd5 pathid=0
+#@sanmig end rc=0
+#@sanmig cmd: lsps -a
+Page Space      Physical Volume   Volume Group    Size %Used   Active    Auto    Type   Chksum
+hd6             hdisk0            rootvg          8192MB     2     yes     yes      lv      0
+#@sanmig end rc=0
+#@sanmig cmd: sysdumpdev -l
+primary              /dev/lg_dumplv
+secondary            /dev/sysdumpnull
+copy directory       /var/adm/ras
+forced copy flag     TRUE
+always allow dump    FALSE
+dump compression     ON
+type of dump         fw-assisted
+full memory dump     disallow
+#@sanmig end rc=0
+#@sanmig cmd: lsvg
+rootvg
+appvg
+#@sanmig end rc=0
+#@sanmig cmd: lsvg -o
+rootvg
+#@sanmig end rc=0
+#@sanmig cmd: lsvg rootvg
+VOLUME GROUP:       rootvg                   VG IDENTIFIER:  00f6db0a00004c00000001000000b99a
+VG STATE:           active                   PP SIZE:        256 megabyte(s)
+VG PERMISSION:      read/write               TOTAL PPs:      1117 (285952 megabytes)
+MAX LVs:            256                      FREE PPs:       961 (246016 megabytes)
+LVs:                12                       USED PPs:       156 (39936 megabytes)
+OPEN LVs:           12                       QUORUM:         1 (Enabled)
+TOTAL PVs:          1                        VG DESCRIPTORS: 2
+STALE PVs:          0                        STALE PPs:      0
+ACTIVE PVs:         1                        AUTO ON:        yes
+MAX PPs per VG:     32768                    MAX PVs:        1024
+LTG size (Dynamic): 512 kilobyte(s)          AUTO SYNC:      no
+HOT SPARE:          no                       BB POLICY:      relocatable
+MIRROR POOL STRICT: off
+PV RESTRICTION:     none                     INFINITE RETRY: no
+DISK BLOCK SIZE:    512                      CRITICAL VG:    no
+FS SYNC OPTION:     no                       CRITICAL PVs:   no
+ENCRYPTION:         no
+#@sanmig end rc=0
+#@sanmig cmd: lsvg -l rootvg
+rootvg:
+LV NAME             TYPE       LPs     PPs     PVs  LV STATE      MOUNT POINT
+hd5                 boot       1       1       1    open/syncd    N/A
+hd6                 paging     32      32      1    open/syncd    N/A
+hd8                 jfs2log    1       1       1    open/syncd    N/A
+hd4                 jfs2       16      16      1    open/syncd    /
+hd2                 jfs2       32      32      1    open/syncd    /usr
+hd9var              jfs2       16      16      1    open/syncd    /var
+hd3                 jfs2       16      16      1    open/syncd    /tmp
+hd1                 jfs2       8       8       1    open/syncd    /home
+hd10opt             jfs2       16      16      1    open/syncd    /opt
+hd11admin           jfs2       1       1       1    open/syncd    /admin
+lg_dumplv           sysdump    16      16      1    closed/syncd  N/A
+livedump            jfs2       1       1       1    open/syncd    /var/adm/ras/livedump
+#@sanmig end rc=0
+#@sanmig cmd: lsvg -p rootvg
+rootvg:
+PV_NAME           PV STATE          TOTAL PPs   FREE PPs    FREE DISTRIBUTION
+hdisk0            active            1117        961         192..192..192..192..193
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd5
+LOGICAL VOLUME:     hd5                    VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.1 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               boot                   WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                1                      PPs:            1
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        N/A                    LABEL:          N/A
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd6
+LOGICAL VOLUME:     hd6                    VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.2 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               paging                 WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                32                     PPs:            32
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        N/A                    LABEL:          N/A
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd8
+LOGICAL VOLUME:     hd8                    VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.3 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2log                WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                1                      PPs:            1
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        N/A                    LABEL:          N/A
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd4
+LOGICAL VOLUME:     hd4                    VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.4 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2                   WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                16                     PPs:            16
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        /                      LABEL:          /
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd2
+LOGICAL VOLUME:     hd2                    VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.5 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2                   WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                32                     PPs:            32
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        /usr                   LABEL:          /usr
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd9var
+LOGICAL VOLUME:     hd9var                 VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.6 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2                   WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                16                     PPs:            16
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        /var                   LABEL:          /var
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd3
+LOGICAL VOLUME:     hd3                    VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.7 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2                   WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                16                     PPs:            16
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        /tmp                   LABEL:          /tmp
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd1
+LOGICAL VOLUME:     hd1                    VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.8 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2                   WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                8                      PPs:            8
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        /home                  LABEL:          /home
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd10opt
+LOGICAL VOLUME:     hd10opt                VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.9 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2                   WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                16                     PPs:            16
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        /opt                   LABEL:          /opt
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv hd11admin
+LOGICAL VOLUME:     hd11admin              VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.10 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2                   WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                1                      PPs:            1
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        /admin                 LABEL:          /admin
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv lg_dumplv
+LOGICAL VOLUME:     lg_dumplv              VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.11 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       closed/syncd
+TYPE:               sysdump                WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                16                     PPs:            16
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        N/A                    LABEL:          N/A
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lslv livedump
+LOGICAL VOLUME:     livedump               VOLUME GROUP:   rootvg
+LV IDENTIFIER:      00f6db0a00004c0000000179a1b2c3d4.12 PERMISSION:     read/write
+VG STATE:           active/complete        LV STATE:       opened/syncd
+TYPE:               jfs2                   WRITE VERIFY:   off
+MAX LPs:            512                    PP SIZE:        256 megabyte(s)
+COPIES:             1                      SCHED POLICY:   parallel
+LPs:                1                      PPs:            1
+STALE PPs:          0                      BB POLICY:      relocatable
+INTER-POLICY:       minimum                RELOCATABLE:    yes
+INTRA-POLICY:       middle                 UPPER BOUND:    1024
+MOUNT POINT:        /var/adm/ras/livedump  LABEL:          /var/adm/ras/livedump
+DEVICE UID:         0                      DEVICE GID:     0
+DEVICE PERMISSIONS: 432
+MIRROR WRITE CONSISTENCY: on/ACTIVE
+EACH LP COPY ON A SEPARATE PV ?: yes
+Serialize IO ?:     NO
+INFINITE RETRY:     no                     PREFERRED READ: 0
+COPY 1 MIRROR POOL: None
+COPY 2 MIRROR POOL: None
+COPY 3 MIRROR POOL: None
+#@sanmig end rc=0
+#@sanmig cmd: lspv -l hdisk0
+hdisk0:
+LV NAME               LPs     PPs     DISTRIBUTION          MOUNT POINT
+hd5                   1       1       00..01..00..00..00    N/A
+hd6                   32      32      00..32..00..00..00    N/A
+hd8                   1       1       00..01..00..00..00    N/A
+hd4                   16      16      00..16..00..00..00    /
+hd2                   32      32      00..32..00..00..00    /usr
+hd9var                16      16      00..16..00..00..00    /var
+hd3                   16      16      00..16..00..00..00    /tmp
+hd1                   8       8       00..08..00..00..00    /home
+hd10opt               16      16      00..16..00..00..00    /opt
+hd11admin             1       1       00..01..00..00..00    /admin
+lg_dumplv             16      16      00..16..00..00..00    N/A
+livedump              1       1       00..01..00..00..00    /var/adm/ras/livedump
+#@sanmig end rc=0
+#@sanmig cmd: df -g
+Filesystem    GB blocks      Free %Used    Iused %Iused Mounted on
+/dev/hd4           4.00      1.40   65%    12345     1% /
+/dev/hd2           8.00      2.80   65%    12345     1% /usr
+/dev/hd9var        4.00      1.40   65%    12345     1% /var
+/dev/hd3           4.00      1.40   65%    12345     1% /tmp
+/dev/hd1           2.00      0.70   65%    12345     1% /home
+/dev/hd10opt       4.00      1.40   65%    12345     1% /opt
+/dev/hd11admin     0.25      0.09   65%    12345     1% /admin
+/dev/livedump      0.25      0.09   65%    12345     1% /var/adm/ras/livedump
+/proc                 -         -    -         -      - /proc
+#@sanmig end rc=0
+#@sanmig cmd: cat /etc/filesystems
+* @(#)filesystems @(#)29        1.22  src/bos/etc/filesystems/filesystems, cmdfs, bos720, 1335A_720 10/14/13 01:24:05
+*
+
+/:
+        dev             = /dev/hd4
+        vfs             = jfs2
+        log             = /dev/hd8
+        mount           = automatic
+        check           = false
+        options         = rw
+        account         = false
+
+/usr:
+        dev             = /dev/hd2
+        vfs             = jfs2
+        log             = /dev/hd8
+        mount           = automatic
+        check           = false
+        options         = rw
+        account         = false
+
+/var:
+        dev             = /dev/hd9var
+        vfs             = jfs2
+        log             = /dev/hd8
+        mount           = automatic
+        check           = false
+        options         = rw
+        account         = false
+
+/tmp:
+        dev             = /dev/hd3
+        vfs             = jfs2
+        log             = /dev/hd8
+        mount           = automatic
+        check           = false
+        options         = rw
+        account         = false
+
+/home:
+        dev             = /dev/hd1
+        vfs             = jfs2
+        log             = /dev/hd8
+        mount           = automatic
+        check           = false
+        options         = rw
+        account         = false
+
+/opt:
+        dev             = /dev/hd10opt
+        vfs             = jfs2
+        log             = /dev/hd8
+        mount           = automatic
+        check           = false
+        options         = rw
+        account         = false
+
+/admin:
+        dev             = /dev/hd11admin
+        vfs             = jfs2
+        log             = /dev/hd8
+        mount           = automatic
+        check           = false
+        options         = rw
+        account         = false
+
+/var/adm/ras/livedump:
+        dev             = /dev/livedump
+        vfs             = jfs2
+        log             = /dev/hd8
+        mount           = automatic
+        check           = false
+        options         = rw
+        account         = false
+
+/app:
+        dev             = /dev/applv01
+        vfs             = jfs2
+        log             = /dev/apploglv
+        mount           = false
+        check           = false
+        options         = rw
+        account         = false
+
+/appdata:
+        dev             = /dev/applv02
+        vfs             = jfs2
+        log             = /dev/apploglv
+        mount           = false
+        check           = false
+        options         = rw
+        account         = false
+#@sanmig end rc=0
+#@sanmig cmd: mount
+  node       mounted        mounted over    vfs       date        options
+-------- ---------------  ---------------  ------ ------------ ---------------
+         /dev/hd4         /                jfs2   Nov 20 09:12 rw,log=INLINE
+         /dev/hd2         /usr             jfs2   Nov 20 09:12 rw,log=INLINE
+         /dev/hd9var      /var             jfs2   Nov 20 09:12 rw,log=INLINE
+         /dev/hd3         /tmp             jfs2   Nov 20 09:12 rw,log=INLINE
+         /dev/hd1         /home            jfs2   Nov 20 09:12 rw,log=INLINE
+         /dev/hd10opt     /opt             jfs2   Nov 20 09:12 rw,log=INLINE
+         /dev/hd11admin   /admin           jfs2   Nov 20 09:12 rw,log=INLINE
+         /dev/livedump    /var/adm/ras/livedump jfs2   Nov 20 09:12 rw,log=INLINE
+#@sanmig end rc=0
+#@sanmig cmd: ps -ef | grep pmon
+#@sanmig end rc=0
+#@sanmig cmd: ls -l /dev/r* (owner not root)
+#@sanmig end rc=0
+#@sanmig cmd: ls -l /dev/rhdisk*
+crw-------    1 root     system       18,  0 Nov 20 09:10 /dev/rhdisk0
+crw-------    1 root     system       18,  4 Nov 20 09:10 /dev/rhdisk4
+crw-------    1 root     system       18,  5 Nov 20 09:10 /dev/rhdisk5
+crw-------    1 root     system       18,  6 Nov 20 09:10 /dev/rhdisk6
+crw-------    1 root     system       18,  7 Nov 20 09:10 /dev/rhdisk7
+#@sanmig end rc=0
+#@sanmig cmd: find oracle dirs -type l (to /dev)
+#@sanmig end rc=0
+#@sanmig cmd: /usr/es/sbin/cluster/utilities/clRGinfo
+-----------------------------------------------------------------------------
+Group Name                   State            Node
+-----------------------------------------------------------------------------
+app_rg                       ONLINE           hanode1
+                             OFFLINE          hanode2
+#@sanmig end rc=0
+#@sanmig cmd: /usr/es/sbin/cluster/utilities/clmgr -v query resource_group
+NAME="app_rg"
+CURRENT_NODE="hanode1"
+NODES="hanode1 hanode2"
+STATE="ONLINE"
+TYPE=""
+STARTUP="OHN"
+FALLOVER="FNPN"
+FALLBACK="NFB"
+SERVICE_LABEL="appsvc"
+VOLUME_GROUP="appvg"
+FORCED_VARYON="false"
+VG_AUTO_IMPORT="false"
+APPLICATIONS="app_ctl"
+#@sanmig end rc=0
+#@sanmig cmd: /usr/es/sbin/cluster/utilities/clmgr query cluster
+CLUSTER_NAME="hacl01"
+CLUSTER_ID="1556389771"
+STATE="STABLE"
+TYPE="NSC"
+VERSION="7.2.7"
+VERSION_NUMBER="23"
+NODES="hanode1 hanode2"
+REPOSITORIES="hdisk7 (00f6db0acaa00009)"
+HEARTBEAT_TYPE="unicast"
+#@sanmig end rc=0
+#@sanmig cmd: lscluster -d
+Storage Interface Query
+
+Cluster Name: hacl01
+Cluster UUID: 4f5e6a1c-8d2b-11ef-8001-fa163e1b2c3d
+Number of nodes reporting = 2
+Number of nodes expected = 2
+
+Node hanode2
+Node UUID = 4f5f0d26-8d2b-11ef-8001-fa163e1b2c3d
+Number of disks discovered = 1
+        hdisk7:
+                State : UP
+                uDid  : 33213600507680C8100D0880000000000710304214503IBMfcp
+                uUid  : 1b0fdcbd-3d6e-77a1-0a5c-0e3d5a6b7c8d
+                Site uUid : 51735173-5173-5173-5173-517351735173
+                Type  : REPDISK
+#@sanmig end rc=0
+#@sanmig cmd: lscluster -m
+Node name: hanode1
+Cluster shorthand id for node: 1
+State of node: UP
+
+Node name: hanode2
+Cluster shorthand id for node: 1
+State of node: UP  NODE_LOCAL
+#@sanmig end rc=0
+#@sanmig cmd: errpt | head -60
+IDENTIFIER TIMESTAMP  T C RESOURCE_NAME  DESCRIPTION
+A6DF45AA   1120091026 I O RMCdaemon      The daemon is started.
+9DBCFDEE   1120090926 T O errdemon       ERROR LOGGING TURNED ON
+#@sanmig end rc=0
+#@sanmig done

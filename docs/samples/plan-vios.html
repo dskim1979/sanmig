@@ -1,0 +1,665 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>예제 5: 듀얼 VIOS + vSCSI/NPIV LPAR, EMC → Pure</title><meta name="description" content="AIX SAN 스토리지 이관 분석·계획·런북"><meta name="generator" content="sanmig 1.0.0"><style>
+:root{--bg:#f6f6f3;--fg:#1c1c1a;--mut:#6b6b65;--card:#fff;--line:#e2e1dc;--soft:#efeee9;--code:#f3f2ee;
+--acc:#2f6fb3;--acc2:#9bbbe0;--ok:#25734a;--okbg:#e7f4ec;--warn:#a1620b;--warnbg:#fbf1df;--bad:#b23a2a;--badbg:#fbe9e6}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#161615;--fg:#ecebe6;--mut:#9b9a94;--card:#1f1f1d;--line:#34332f;--soft:#2a2a27;--code:#262623;
+--acc:#7fb0e6;--acc2:#3d5f86;--ok:#7cc79b;--okbg:#1c2d23;--warn:#e7b562;--warnbg:#2f2717;--bad:#ee8b78;--badbg:#341f1b}}
+:root[data-theme=dark]{--bg:#161615;--fg:#ecebe6;--mut:#9b9a94;--card:#1f1f1d;--line:#34332f;--soft:#2a2a27;--code:#262623;
+--acc:#7fb0e6;--acc2:#3d5f86;--ok:#7cc79b;--okbg:#1c2d23;--warn:#e7b562;--warnbg:#2f2717;--bad:#ee8b78;--badbg:#341f1b}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.6 "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","NanumGothic",system-ui,sans-serif;margin:0;padding:24px 16px 48px}
+main{max-width:1120px;margin:auto}
+h1{font-size:22px;margin:0 0 2px;letter-spacing:-.2px}
+h2{font-size:17px;margin:36px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--line);scroll-margin-top:56px}
+h3{font-size:14.5px;margin:20px 0 8px}
+.mut{color:var(--mut)}.small{font-size:12.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{font-weight:600;color:var(--mut);font-size:12.5px;background:var(--soft);white-space:nowrap}
+td,th{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mono,td.mono{font-family:ui-monospace,Consolas,"D2Coding",monospace;font-size:12.5px;word-break:break-all}
+.verdict{border-radius:10px;padding:16px 20px;margin:16px 0 8px;border:1px solid var(--line);border-left:6px solid var(--mut);background:var(--card)}
+.verdict.ok{border-left-color:var(--ok);background:var(--okbg)}.verdict.warn{border-left-color:var(--warn);background:var(--warnbg)}.verdict.bad{border-left-color:var(--bad);background:var(--badbg)}
+.verdict .t{font-size:19px;font-weight:700}.verdict.ok .t{color:var(--ok)}.verdict.warn .t{color:var(--warn)}.verdict.bad .t{color:var(--bad)}
+.verdict ul{margin:8px 0 0;padding-left:20px}.verdict li{margin:2px 0}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:0 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap;line-height:20px}
+.badge.ok{color:var(--ok)}.badge.warn{color:var(--warn)}.badge.bad{color:var(--bad)}.badge.neutral{color:var(--mut)}.badge.acc{color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:10px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.kpi .l{color:var(--mut);font-size:12.5px}.kpi .v{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;margin:2px 0}
+.kpi .s{color:var(--mut);font-size:12px}.kpi.ok .v{color:var(--ok)}.kpi.warn .v{color:var(--warn)}.kpi.bad .v{color:var(--bad)}
+nav.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 0;margin:12px 0 0;display:flex;gap:4px 14px;flex-wrap:wrap;font-size:13px}
+nav.top a{color:var(--acc);text-decoration:none}nav.top a:hover{text-decoration:underline}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;align-items:center}
+.tools select,.tools input,button{font:inherit;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
+button{cursor:pointer}button:hover{border-color:var(--acc);color:var(--acc)}
+.phase{margin:22px 0 8px;padding:10px 14px;border-radius:8px;background:var(--soft)}
+.phase .pt{font-weight:700;font-size:15px}.phase .pd{color:var(--mut);font-size:13px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:10px 0}
+.step.down{border-left:5px solid var(--bad)}.step.warn{border-left:5px solid var(--warn)}
+.step .h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.step .no{font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc)}
+.step .title{font-weight:700}
+.step .who{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:var(--mut)}
+.step .why{margin:6px 0 4px;color:var(--fg)}
+.step ul{margin:4px 0;padding-left:20px}
+.cmdwrap{position:relative;margin:8px 0}
+pre.cmd{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0;overflow-x:auto;font:12.5px/1.55 ui-monospace,Consolas,"D2Coding",monospace;white-space:pre}
+pre.cmd .c{color:var(--mut)}pre.cmd .ph{color:var(--bad);font-weight:700}
+.copy{position:absolute;top:6px;right:6px;font-size:12px;padding:2px 8px;opacity:.85}
+details summary{cursor:pointer;color:var(--acc);margin:4px 0}
+details.rb summary{color:var(--warn)}
+.check{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)}
+.check:last-child{border-bottom:0}.check input{margin-top:4px;width:16px;height:16px}
+.check.done label{color:var(--mut);text-decoration:line-through}
+.lv{font-weight:700}.lv.high{color:var(--bad)}.lv.mid{color:var(--warn)}.lv.low{color:var(--mut)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+.sign{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}.sign div{border:1px solid var(--line);border-radius:8px;padding:10px;min-height:70px;background:var(--card)}
+footer{margin-top:36px;color:var(--mut);font-size:12px;border-top:1px solid var(--line);padding-top:10px}
+.hide{display:none!important}
+@media (max-width:640px){body{padding:16px 16px 40px}.sign{grid-template-columns:1fr}}
+@media print{body{background:#fff;padding:0;font-size:12px}nav.top,.tools,.copy{display:none}.step,.card,.kpi,.verdict,tr{break-inside:avoid}h2{break-after:avoid}details>*{display:block}details:not([open])>summary~*{display:block}pre.cmd{white-space:pre-wrap}}
+</style></head>
+<body data-id="plan-vios1-vios2-lpar10-lpar11"><main><header><div class="mut small">sanmig 1.0.0 · AIX SAN 스토리지 이관 계획서 · 2026-12-01 10:00</div><h1>예제 5: 듀얼 VIOS + vSCSI/NPIV LPAR, EMC → Pure</h1>
+<div class="mut">vios1(VIOS), vios2(VIOS), lpar10, lpar11</div></header>
+<nav class="top"><a href="#sum">요약</a><a href="#ana">분석</a><a href="#plan">이관 계획</a><a href="#lun">LUN 요청서</a><a href="#risk">위험 요소</a><a href="#pre">사전 점검</a><a href="#run">런북</a><a href="#rb">되돌리기</a><a href="#post">사후 점검</a></nav>
+<h2 id="sum">요약</h2><section class="verdict warn"><div class="t">신규 LUN이 아직 다 보이지 않아 일부 명령이 자리표시자(&lt;NEW:…&gt;)입니다</div><ul><li>기존 스토리지: Dell PowerMax/VMAX → 신규 스토리지: Pure FlashArray</li><li>모든 대상을 업무 중(온라인)에 옮길 수 있습니다. 재부팅 시험·드라이버 전환 같은 선택 작업만 정비 창이 필요합니다.</li><li>신규 LUN 5/5개 짝이 정해졌습니다.</li></ul></section>
+<div class="grid"><div class="kpi "><div class="l">서버</div><div class="v">4</div><div class="s">VIOS 2대 포함</div></div><div class="kpi "><div class="l">이관 대상</div><div class="v">5</div><div class="s">VG·파일시스템·디스크그룹 등</div></div><div class="kpi ok"><div class="l">신규 LUN 준비</div><div class="v">5/5</div><div class="s">모두 짝 지어짐</div></div><div class="kpi "><div class="l">기존 LUN 용량</div><div class="v">830 GB</div><div class="s">이관 대상 합계</div></div><div class="kpi "><div class="l">다운타임 작업</div><div class="v">3</div><div class="s">선택 작업만</div></div><div class="kpi ok"><div class="l">위험(높음)</div><div class="v">0</div><div class="s">없음</div></div></div>
+<p class="mut small">입력: vios-ready.txt</p>
+<h2 id="ana">현재 구성 분석</h2>
+<div class="card"><table><tr><th>호스트</th><th>역할</th><th>OS / IOS</th><th>LPAR</th><th>경로 드라이버</th><th class="n">기존</th><th class="n">신규</th><th>구성</th><th>수집 누락</th></tr><tr><td><b>vios1</b></td><td>VIOS</td><td class="mono">7200-05-10-2420<br>IOS 3.1.4.30</td><td>1</td><td>AIXPCM</td>
+<td class="n">2</td><td class="n">2</td><td class="small">vhost 1, NPIV 1</td><td class="small"><span class="mut">없음</span></td></tr><tr><td><b>vios2</b></td><td>VIOS</td><td class="mono">7200-05-10-2420<br>IOS 3.1.4.30</td><td>2</td><td>AIXPCM</td>
+<td class="n">3</td><td class="n">3</td><td class="small">vhost 1, NPIV 1</td><td class="small"><span class="mut">없음</span></td></tr><tr><td><b>lpar10</b></td><td>LPAR</td><td class="mono">7300-02-02-2420</td><td>10</td><td>vSCSI</td>
+<td class="n">2</td><td class="n">0</td><td class="small">vSCSI 클라이언트</td><td class="small"><span class="mut">없음</span></td></tr><tr><td><b>lpar11</b></td><td>LPAR</td><td class="mono">7300-02-02-2420</td><td>11</td><td>AIXPCM</td>
+<td class="n">2</td><td class="n">2</td><td class="small">NPIV 클라이언트</td><td class="small"><span class="mut">없음</span></td></tr></table></div>
+<details><summary><b>vios1</b> 디스크 6개 · VG 1개</summary><div class="card"><table>
+<tr><th>디스크</th><th class="n">크기</th><th>스토리지</th><th>구분</th><th>용도</th><th>일련번호 / UDID</th><th>reserve</th><th class="n">qdepth</th><th>경로</th><th>드라이버</th></tr><tr><td class="mono">hdisk0 <span class="badge acc">boot</span></td><td class="n">279.4 GB</td><td class="small">내장 디스크</td><td><span class="badge neutral">내장</span></td>
+<td class="small">VG rootvg</td><td class="mono small">538453db-daa6-0a5c-0e3d-0000004c3e2f</td><td class="small">single_path</td><td class="n">16</td>
+<td class="small">1/1</td><td class="small">AIXPCM</td></tr><tr><td class="mono">hdisk1</td><td class="n">279.4 GB</td><td class="small">내장 디스크</td><td><span class="badge neutral">내장</span></td>
+<td class="small">-</td><td class="mono small">538453db-daa6-0a5c-0e3d-0000004c3e2f</td><td class="small">single_path</td><td class="n">16</td>
+<td class="small">1/1</td><td class="small">AIXPCM</td></tr><tr><td class="mono">hdisk2</td><td class="n">60 GB</td><td class="small">Dell PowerMax/VMAX</td><td><span class="badge warn">기존</span></td>
+<td class="small">VTD vtd_l10_rvg</td><td class="mono small">60000970000197800123533030318001</td><td class="small">no_reserve</td><td class="n">32</td>
+<td class="small">2/2</td><td class="small">AIXPCM</td></tr><tr><td class="mono">hdisk3</td><td class="n">150 GB</td><td class="small">Dell PowerMax/VMAX</td><td><span class="badge warn">기존</span></td>
+<td class="small">VTD vtd_l10_data</td><td class="mono small">60000970000197800123533030318002</td><td class="small">no_reserve</td><td class="n">32</td>
+<td class="small">2/2</td><td class="small">AIXPCM</td></tr><tr><td class="mono">hdisk4</td><td class="n">60 GB</td><td class="small">Pure FlashArray</td><td><span class="badge ok">신규</span></td>
+<td class="small">-</td><td class="mono small">624A9370B2C3D4E5F6A7B8C900009001</td><td class="small">no_reserve</td><td class="n">256</td>
+<td class="small">2/2</td><td class="small">AIXPCM</td></tr><tr><td class="mono">hdisk5</td><td class="n">150 GB</td><td class="small">Pure FlashArray</td><td><span class="badge ok">신규</span></td>
+<td class="small">-</td><td class="mono small">624A9370B2C3D4E5F6A7B8C900009002</td><td class="small">no_reserve</td><td class="n">256</td>
+<td class="small">2/2</td><td class="small">AIXPCM</td></tr></table></div>
+<div class="card" style="margin-top:8px"><table><tr><th>VG</th><th>상태</th><th>유형</th><th class="n">PP</th><th class="n">전체 / 사용</th><th class="n">사본</th><th>쿼럼</th><th class="n">STALE</th><th>PV</th><th>파일시스템 / LV</th></tr><tr><td><b>rootvg</b></td><td>활성</td><td class="small">scalable</td><td class="n">256MB</td>
+<td class="n">279.3 GB / 39 GB</td><td class="n">1</td><td class="small">Enabled</td><td class="n">0</td>
+<td class="mono small">hdisk0</td><td class="small">/, /usr, /var, /tmp, /home, /opt, /admin, /var/adm/ras/livedump</td></tr></table></div>
+</details>
+<details><summary><b>vios2</b> 디스크 6개 · VG 1개</summary><div class="card"><table>
+<tr><th>디스크</th><th class="n">크기</th><th>스토리지</th><th>구분</th><th>용도</th><th>일련번호 / UDID</th><th>reserve</th><th class="n">qdepth</th><th>경로</th><th>드라이버</th></tr><tr><td class="mono">hdisk0 <span class="badge acc">boot</span></td><td class="n">40 GB</td><td class="small">Dell PowerMax/VMAX</td><td><span class="badge warn">기존</span></td>
+<td class="small">VG rootvg</td><td class="mono small">60000970000197800123533030318100</td><td class="small">single_path</td><td class="n">32</td>
+<td class="small">2/2</td><td class="small">AIXPCM</td></tr><tr><td class="mono">hdisk1</td><td class="n">60 GB</td><td class="small">Dell PowerMax/VMAX</td><td><span class="badge warn">기존</span></td>
+<td class="small">VTD vtd_l10_rvg</td><td class="mono small">60000970000197800123533030318001</td><td class="small">no_reserve</td><td class="n">32</td>
+<td class="small">2/2</td><td class="small">AIXPCM</td></tr><tr><td class="mono">hdisk2</td><td class="n">150 GB</td><td class="small">Dell PowerMax/VMAX</td><td><span class="badge warn">기존</span></td>
+<td class="small">VTD vtd_l10_data</td><td class="mono small">60000970000197800123533030318002</td><td class="small">no_reserve</td><td class="n">32</td>
+<td class="small">2/2</td><td class="small">AIXPCM</td></tr><tr><td class="mono">hdisk3</td><td class="n">60 GB</td><td class="small">Pure FlashArray</td><td><span class="badge ok">신규</span></td>
+<td class="small">-</td><td class="mono small">624A9370B2C3D4E5F6A7B8C900009001</td><td class="small">no_reserve</td><td class="n">256</td>
+<td class="small">2/2</td><td class="small">AIXPCM</td></tr><tr><td class="mono">hdisk4</td><td class="n">150 GB</td><td class="small">Pure FlashArray</td><td><span class="badge ok">신규</span></td>
+<td class="small">-</td><td class="mono small">624A9370B2C3D4E5F6A7B8C900009002</td><td class="small">no_reserve</td><td class="n">256</td>
+<td class="small">2/2</td><td class="small">AIXPCM</td></tr><tr><td class="mono">hdisk5</td><td class="n">40 GB</td><td class="small">Pure FlashArray</td><td><span class="badge ok">신규</span></td>
+<td class="small">-</td><td class="mono small">624A9370B2C3D4E5F6A7B8C900009100</td><td class="small">no_reserve</td><td class="n">256</td>
+<td class="small">2/2</td><td class="small">AIXPCM</td></tr></table></div>
+<div class="card" style="margin-top:8px"><table><tr><th>VG</th><th>상태</th><th>유형</th><th class="n">PP</th><th class="n">전체 / 사용</th><th class="n">사본</th><th>쿼럼</th><th class="n">STALE</th><th>PV</th><th>파일시스템 / LV</th></tr><tr><td><b>rootvg</b></td><td>활성</td><td class="small">scalable</td><td class="n">128MB</td>
+<td class="n">39.9 GB / 38.6 GB</td><td class="n">1</td><td class="small">Enabled</td><td class="n">0</td>
+<td class="mono small">hdisk0</td><td class="small">/, /usr, /var, /tmp, /home, /opt, /admin, /var/adm/ras/livedump</td></tr></table></div>
+</details>
+<details><summary><b>lpar10</b> 디스크 2개 · VG 2개</summary><div class="card"><table>
+<tr><th>디스크</th><th class="n">크기</th><th>스토리지</th><th>구분</th><th>용도</th><th>일련번호 / UDID</th><th>reserve</th><th class="n">qdepth</th><th>경로</th><th>드라이버</th></tr><tr><td class="mono">hdisk0 <span class="badge acc">boot</span></td><td class="n">60 GB</td><td class="small">Dell PowerMax/VMAX<br><span class="mut small">← vios1:hdisk2, vios2:hdisk1</span></td><td><span class="badge warn">기존</span></td>
+<td class="small">VG rootvg</td><td class="mono small">60000970000197800123533030318001</td><td class="small">no_reserve</td><td class="n">3</td>
+<td class="small">2/2</td><td class="small">vSCSI</td></tr><tr><td class="mono">hdisk1</td><td class="n">150 GB</td><td class="small">Dell PowerMax/VMAX<br><span class="mut small">← vios1:hdisk3, vios2:hdisk2</span></td><td><span class="badge warn">기존</span></td>
+<td class="small">VG datavg</td><td class="mono small">60000970000197800123533030318002</td><td class="small">no_reserve</td><td class="n">3</td>
+<td class="small">2/2</td><td class="small">vSCSI</td></tr></table></div>
+<div class="card" style="margin-top:8px"><table><tr><th>VG</th><th>상태</th><th>유형</th><th class="n">PP</th><th class="n">전체 / 사용</th><th class="n">사본</th><th>쿼럼</th><th class="n">STALE</th><th>PV</th><th>파일시스템 / LV</th></tr><tr><td><b>rootvg</b></td><td>활성</td><td class="small">scalable</td><td class="n">128MB</td>
+<td class="n">59.9 GB / 38.6 GB</td><td class="n">1</td><td class="small">Enabled</td><td class="n">0</td>
+<td class="mono small">hdisk0</td><td class="small">/, /usr, /var, /tmp, /home, /opt, /admin, /var/adm/ras/livedump</td></tr><tr><td><b>datavg</b></td><td>활성</td><td class="small">scalable</td><td class="n">128MB</td>
+<td class="n">149.9 GB / 137.6 GB</td><td class="n">1</td><td class="small">Enabled</td><td class="n">0</td>
+<td class="mono small">hdisk1</td><td class="small">/data</td></tr></table></div>
+</details>
+<details><summary><b>lpar11</b> 디스크 4개 · VG 2개</summary><div class="card"><table>
+<tr><th>디스크</th><th class="n">크기</th><th>스토리지</th><th>구분</th><th>용도</th><th>일련번호 / UDID</th><th>reserve</th><th class="n">qdepth</th><th>경로</th><th>드라이버</th></tr><tr><td class="mono">hdisk0 <span class="badge acc">boot</span></td><td class="n">80 GB</td><td class="small">Dell PowerMax/VMAX</td><td><span class="badge warn">기존</span></td>
+<td class="small">VG rootvg</td><td class="mono small">60000970000197800123533030318201</td><td class="small">single_path</td><td class="n">32</td>
+<td class="small">2/2</td><td class="small">AIXPCM</td></tr><tr><td class="mono">hdisk1</td><td class="n">500 GB</td><td class="small">Dell PowerMax/VMAX</td><td><span class="badge warn">기존</span></td>
+<td class="small">VG dbvg</td><td class="mono small">60000970000197800123533030318202</td><td class="small">single_path</td><td class="n">32</td>
+<td class="small">2/2</td><td class="small">AIXPCM</td></tr><tr><td class="mono">hdisk2</td><td class="n">80 GB</td><td class="small">Pure FlashArray</td><td><span class="badge ok">신규</span></td>
+<td class="small">-</td><td class="mono small">624A9370B2C3D4E5F6A7B8C900009201</td><td class="small">no_reserve</td><td class="n">256</td>
+<td class="small">2/2</td><td class="small">AIXPCM</td></tr><tr><td class="mono">hdisk3</td><td class="n">500 GB</td><td class="small">Pure FlashArray</td><td><span class="badge ok">신규</span></td>
+<td class="small">-</td><td class="mono small">624A9370B2C3D4E5F6A7B8C900009202</td><td class="small">no_reserve</td><td class="n">256</td>
+<td class="small">2/2</td><td class="small">AIXPCM</td></tr></table></div>
+<div class="card" style="margin-top:8px"><table><tr><th>VG</th><th>상태</th><th>유형</th><th class="n">PP</th><th class="n">전체 / 사용</th><th class="n">사본</th><th>쿼럼</th><th class="n">STALE</th><th>PV</th><th>파일시스템 / LV</th></tr><tr><td><b>rootvg</b></td><td>활성</td><td class="small">scalable</td><td class="n">128MB</td>
+<td class="n">79.9 GB / 38.6 GB</td><td class="n">1</td><td class="small">Enabled</td><td class="n">0</td>
+<td class="mono small">hdisk0</td><td class="small">/, /usr, /var, /tmp, /home, /opt, /admin, /var/adm/ras/livedump</td></tr><tr><td><b>dbvg</b></td><td>활성</td><td class="small">scalable</td><td class="n">128MB</td>
+<td class="n">499.9 GB / 375.1 GB</td><td class="n">1</td><td class="small">Enabled</td><td class="n">0</td>
+<td class="mono small">hdisk1</td><td class="small">/oradata</td></tr></table></div>
+</details>
+<h3>VIOS 매핑</h3><div class="card"><table><tr><th>VIOS</th><th>vhost / vfchost</th><th>클라이언트</th><th>VTD</th><th>LUN</th><th>백엔드</th><th>구분</th></tr><tr><td>vios1</td><td class="mono">vhost0</td><td class="mono small">lpar10:hdisk0</td><td class="mono">vtd_l10_rvg</td><td class="mono small">0x8100000000000000</td><td class="mono">hdisk2</td><td><span class="badge warn">기존</span></td></tr><tr><td>vios1</td><td class="mono">vhost0</td><td class="mono small">lpar10:hdisk1</td><td class="mono">vtd_l10_data</td><td class="mono small">0x8200000000000000</td><td class="mono">hdisk3</td><td><span class="badge warn">기존</span></td></tr><tr><td>vios1</td><td class="mono">vfchost0</td><td class="mono small">lpar11 (ID 11)</td><td colspan="3" class="small">NPIV · fcs0 · LOGGED_IN</td><td><span class="badge acc">NPIV</span></td></tr><tr><td>vios2</td><td class="mono">vhost0</td><td class="mono small">lpar10:hdisk0</td><td class="mono">vtd_l10_rvg</td><td class="mono small">0x8100000000000000</td><td class="mono">hdisk1</td><td><span class="badge warn">기존</span></td></tr><tr><td>vios2</td><td class="mono">vhost0</td><td class="mono small">lpar10:hdisk1</td><td class="mono">vtd_l10_data</td><td class="mono small">0x8200000000000000</td><td class="mono">hdisk2</td><td><span class="badge warn">기존</span></td></tr><tr><td>vios2</td><td class="mono">vfchost0</td><td class="mono small">lpar11 (ID 11)</td><td colspan="3" class="small">NPIV · fcs0 · LOGGED_IN</td><td><span class="badge acc">NPIV</span></td></tr></table></div>
+<h2 id="plan">이관 계획</h2><p class="mut">대상별로 방법을 골랐습니다. 순서는 위에서 아래로 진행하기를 권합니다(부트 디스크 → 데이터 VG → 클러스터 자원 → DB).</p>
+<div class="card"><table><tr><th class="n">#</th><th>대상</th><th>종류</th><th>실행 호스트</th><th>방법</th><th>업무 중</th><th class="n">용량</th><th>기존 → 신규</th></tr><tr><td class="n">1</td><td><b>VIOS rootvg (vios2)</b></td><td class="small">VIOS rootvg</td><td class="small">vios2</td>
+<td class="small">extendvg → mirrorios → unmirrorios → reducevg</td><td><span class="badge ok">가능</span></td><td class="n">40 GB</td>
+<td class="mono small">hdisk0 → <span class="">hdisk5</span></td></tr><tr><td class="n">2</td><td><b>rootvg (lpar10)</b></td><td class="small">rootvg</td><td class="small">lpar10</td>
+<td class="small">extendvg → mirrorvg → syncvg → unmirrorvg → reducevg</td><td><span class="badge ok">가능</span></td><td class="n">60 GB</td>
+<td class="mono small">hdisk0 → <span class="lv mid">&lt;NEW:hdisk0&gt;</span></td></tr><tr><td class="n">3</td><td><b>rootvg (lpar11)</b></td><td class="small">rootvg</td><td class="small">lpar11</td>
+<td class="small">extendvg → mirrorvg → syncvg → unmirrorvg → reducevg</td><td><span class="badge ok">가능</span></td><td class="n">80 GB</td>
+<td class="mono small">hdisk0 → <span class="">hdisk2</span></td></tr><tr><td class="n">4</td><td><b>datavg (lpar10)</b></td><td class="small">LVM VG</td><td class="small">lpar10</td>
+<td class="small">extendvg → mirrorvg → syncvg → unmirrorvg → reducevg</td><td><span class="badge ok">가능</span></td><td class="n">150 GB</td>
+<td class="mono small">hdisk1 → <span class="lv mid">&lt;NEW:hdisk1&gt;</span></td></tr><tr><td class="n">5</td><td><b>dbvg (lpar11)</b></td><td class="small">LVM VG</td><td class="small">lpar11</td>
+<td class="small">extendvg → mirrorvg → syncvg → unmirrorvg → reducevg</td><td><span class="badge ok">가능</span></td><td class="n">500 GB</td>
+<td class="mono small">hdisk1 → <span class="">hdisk3</span></td></tr></table></div>
+<h2 id="lun">신규 LUN 요청서 (스토리지 담당자용)</h2><p class="mut">기존 LUN 하나에 신규 LUN 하나를 같은 크기 이상으로 만듭니다. "매핑 대상"의 모든 호스트(또는 VIOS)에 같은 LUN을 매핑하세요. 공유 LUN은 호스트마다 따로 만들면 안 됩니다.</p>
+<div class="tools"><button type="button" data-tsv="luntab">표 복사 (엑셀용)</button></div>
+<div class="card"><table id="luntab"><tr><th class="n">#</th><th>용도</th><th>기존 LUN</th><th class="n">기존 크기</th><th class="n">신규 크기(이상)</th><th>매핑 대상 (WWPN)</th><th>상태</th></tr><tr><td class="n">1</td><td class="small">VIOS rootvg 부트 (vios2)</td><td class="mono small">Dell PowerMax/VMAX<br>60000970000197800123533030318100</td><td class="n">40 GB</td><td class="n">40 GB</td>
+<td class="mono small">vios2: 10000090FA000025, 10000090FA000026</td>
+<td class="small"><span class="badge ok">할당됨</span><br>vios2:hdisk5<br>40 GB</td></tr><tr><td class="n">2</td><td class="small">rootvg 부트 (lpar10)</td><td class="mono small">Dell PowerMax/VMAX<br>60000970000197800123533030318001</td><td class="n">60 GB</td><td class="n">60 GB</td>
+<td class="mono small">vios1: 10000090FA000015, 10000090FA000016<br>vios2: 10000090FA000025, 10000090FA000026</td>
+<td class="small"><span class="badge ok">할당됨</span><br>lpar10:&lt;NEW:hdisk0&gt;, vios1:hdisk4, vios2:hdisk3<br>60 GB</td></tr><tr><td class="n">3</td><td class="small">rootvg 부트 (lpar11)</td><td class="mono small">Dell PowerMax/VMAX<br>60000970000197800123533030318201</td><td class="n">80 GB</td><td class="n">80 GB</td>
+<td class="mono small">lpar11: C050760A1B2C002c (NPIV), C050760A1B2C002e (NPIV)</td>
+<td class="small"><span class="badge ok">할당됨</span><br>lpar11:hdisk2<br>80 GB</td></tr><tr><td class="n">4</td><td class="small">datavg (lpar10)</td><td class="mono small">Dell PowerMax/VMAX<br>60000970000197800123533030318002</td><td class="n">150 GB</td><td class="n">150 GB</td>
+<td class="mono small">vios1: 10000090FA000015, 10000090FA000016<br>vios2: 10000090FA000025, 10000090FA000026</td>
+<td class="small"><span class="badge ok">할당됨</span><br>lpar10:&lt;NEW:hdisk1&gt;, vios1:hdisk5, vios2:hdisk4<br>150 GB</td></tr><tr><td class="n">5</td><td class="small">dbvg (lpar11)</td><td class="mono small">Dell PowerMax/VMAX<br>60000970000197800123533030318202</td><td class="n">500 GB</td><td class="n">500 GB</td>
+<td class="mono small">lpar11: C050760A1B2C002c (NPIV), C050760A1B2C002e (NPIV)</td>
+<td class="small"><span class="badge ok">할당됨</span><br>lpar11:hdisk3<br>500 GB</td></tr></table></div>
+<h2 id="risk">위험 요소</h2>
+<div class="card"><table><tr><th>수준</th><th>위치</th><th>내용</th><th>조치</th></tr><tr><td><span class="lv mid">중간</span></td><td class="small">VIOS rootvg (vios2)</td><td>부트 디스크 변경</td><td class="small">bosboot·bootlist 결과를 꼭 확인하고, 정비 창에 재부팅 시험을 권장합니다. mksysb 백업 필수.</td></tr><tr><td><span class="lv mid">중간</span></td><td class="small">rootvg (lpar10)</td><td>신규 LUN이 아직 보이지 않아 명령에 &lt;NEW:...&gt; 자리표시자가 있습니다.</td><td class="small">신규 LUN 매핑·cfgmgr 후 collect.sh를 다시 돌려 sanmig에 넣으면 실제 이름으로 바뀝니다.</td></tr><tr><td><span class="lv mid">중간</span></td><td class="small">rootvg (lpar10)</td><td>부트 디스크 변경</td><td class="small">bosboot·bootlist 결과를 꼭 확인하고, 정비 창에 재부팅 시험을 권장합니다. mksysb 백업 필수.</td></tr><tr><td><span class="lv mid">중간</span></td><td class="small">rootvg (lpar11)</td><td>부트 디스크 변경</td><td class="small">bosboot·bootlist 결과를 꼭 확인하고, 정비 창에 재부팅 시험을 권장합니다. mksysb 백업 필수.</td></tr><tr><td><span class="lv mid">중간</span></td><td class="small">datavg (lpar10)</td><td>신규 LUN이 아직 보이지 않아 명령에 &lt;NEW:...&gt; 자리표시자가 있습니다.</td><td class="small">신규 LUN 매핑·cfgmgr 후 collect.sh를 다시 돌려 sanmig에 넣으면 실제 이름으로 바뀝니다.</td></tr><tr><td><span class="lv mid">중간</span></td><td class="small">lpar11</td><td>NPIV LPAR: 신규 LUN을 가상 WWPN에 직접 매핑해야 함</td><td class="small">HMC에서 가상 WWPN 쌍(활성/대기)을 모두 확인해 조닝하세요. 대기 WWPN이 빠지면 LPM이 실패합니다.</td></tr><tr><td><span class="lv low">낮음</span></td><td class="small">lpar10</td><td>vSCSI 디스크 queue_depth 3 (hdisk0, hdisk1)</td><td class="small">신규 vSCSI 디스크는 VIOS 백엔드와 같은 queue_depth로 맞추도록 2단계에 넣었습니다.</td></tr></table></div>
+<h2 id="pre">사전 점검 체크리스트</h2><p class="mut small">체크 상태는 이 브라우저에만 저장됩니다. 인쇄해서 쓰셔도 됩니다.</p><div class="card"><div class="check"><input type="checkbox" id="pre1"><label for="pre1">변경 작업 승인과 작업 시간(다운타임 포함)을 확정했다</label></div><div class="check"><input type="checkbox" id="pre2"><label for="pre2">각 서버에서 collect.sh를 root로 실행해 결과를 보관했다 (이관 전 기준 자료)</label></div><div class="check"><input type="checkbox" id="pre3"><label for="pre3">신규 LUN 요청서대로 LUN이 생성·매핑됐고, 크기와 일련번호를 스토리지 담당자와 대조했다</label></div><div class="check"><input type="checkbox" id="pre4"><label for="pre4">두 패브릭(A/B) 조닝이 모두 끝나 신규 디스크마다 경로가 2개 이상 Enabled다</label></div><div class="check"><input type="checkbox" id="pre5"><label for="pre5">공유 디스크(GPFS·PowerHA·RAC·VIOS 백엔드)는 모든 노드에서 reserve_policy=no_reserve다</label></div><div class="check"><input type="checkbox" id="pre6"><label for="pre6">errpt에 최근 디스크·FC 하드웨어 오류가 없다</label></div><div class="check"><input type="checkbox" id="pre7"><label for="pre7">모든 VG가 STALE PPs 0이다</label></div><div class="check"><input type="checkbox" id="pre8"><label for="pre8">구성 백업(mksysb/savevg/viosbr 등)을 서버 밖에 저장했다</label></div><div class="check"><input type="checkbox" id="pre9"><label for="pre9">작업자·스토리지 담당·DBA·업무 담당 연락처를 공유했다</label></div><div class="check"><input type="checkbox" id="pre10"><label for="pre10">되돌리기 기준(어떤 상황에서 멈추고 되돌릴지)을 정했다</label></div><div class="check"><input type="checkbox" id="pre11"><label for="pre11">부트 디스크 교체: mksysb(또는 backupios) 백업과 HMC 콘솔 접속을 확인했다</label></div><div class="check"><input type="checkbox" id="pre12"><label for="pre12">VIOS: viosbr 백업, 듀얼 VIOS 양쪽에 신규 LUN이 같은 일련번호로 보임</label></div><div class="check"><input type="checkbox" id="pre13"><label for="pre13">NPIV: 가상 WWPN 쌍(활성/대기) 모두 조닝</label></div></div>
+<h2 id="run">런북 (단계별 명령)</h2>
+<p class="mut">명령은 위에서 아래 순서대로, 각 단계의 "확인"을 본 뒤 다음으로 넘어가세요. <span class="lv high">&lt;NEW:…&gt;</span>는 아직 모르는 신규 디스크 이름입니다. 이 도구는 아무 명령도 실행하지 않습니다.</p>
+<div class="tools"><label>호스트 <select id="hostsel"><option value="">전체</option><option>vios1</option><option>vios2</option><option>lpar10</option><option>lpar11</option><option>스토리지/SAN</option></select></label><button type="button" id="dlhost">런북 텍스트 내려받기</button><button type="button" id="expand">모두 펼치기</button></div>
+<div class="phase" data-phase="1"><div class="pt">1단계. 사전 점검·백업</div><div class="pd">아무것도 바꾸지 않는 단계입니다. 현재 상태를 확인하고 백업합니다.</div></div>
+<div class="step" data-host="vios1" data-phase="1" data-no="1-1" data-runas="padmin">
+<div class="h"><span class="no">1-1</span><span class="title">구성 백업</span><span class="who">vios1 · padmin</span></div>
+<div class="why">문제가 생기면 이 백업으로 되돌립니다. 백업 파일이 서버 밖에 저장됐는지 확인하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main"><span class="c"># padmin 사용자로 실행</span>
+viosbr -backup -file sanmig_before_$(date +%Y%m%d)
+viosbr -view -file sanmig_before_$(date +%Y%m%d).tar.gz | head -40</pre></div>
+
+</div>
+<div class="step" data-host="vios1" data-phase="1" data-no="1-2" data-runas="padmin">
+<div class="h"><span class="no">1-2</span><span class="title">상태 점검 (변경 없음)</span><span class="who">vios1 · padmin</span></div>
+<div class="why">오류 로그, 경로 상태, 동기화 상태를 봅니다. 문제가 있으면 먼저 해결한 뒤 진행하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">errpt | head -20
+errpt -d H -T PERM | head
+lsdev -type disk | grep -v Available
+lspath | grep -v Enabled
+lsmap -all
+lsmap -all -npiv | grep -E &quot;^vfchost|Status&quot;</pre></div>
+<div class="small"><b>확인</b><ul><li>errpt에 최근 디스크/FC 하드웨어 오류(PERM)가 없을 것</li><li>lspath 결과에 Enabled가 아닌 경로가 없을 것</li><li>lsvg 결과 STALE PPs: 0</li></ul></div>
+</div>
+<div class="step" data-host="vios2" data-phase="1" data-no="1-3" data-runas="padmin">
+<div class="h"><span class="no">1-3</span><span class="title">구성 백업</span><span class="who">vios2 · padmin</span></div>
+<div class="why">문제가 생기면 이 백업으로 되돌립니다. 백업 파일이 서버 밖에 저장됐는지 확인하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main"><span class="c"># padmin 사용자로 실행</span>
+viosbr -backup -file sanmig_before_$(date +%Y%m%d)
+viosbr -view -file sanmig_before_$(date +%Y%m%d).tar.gz | head -40
+backupios -file /home/padmin/backup/vios2.mksysb -mksysb<span class="c">   # 백업 경로는 현장에 맞게 바꾸세요 (NFS 권장)</span></pre></div>
+
+</div>
+<div class="step" data-host="vios2" data-phase="1" data-no="1-4" data-runas="padmin">
+<div class="h"><span class="no">1-4</span><span class="title">상태 점검 (변경 없음)</span><span class="who">vios2 · padmin</span></div>
+<div class="why">오류 로그, 경로 상태, 동기화 상태를 봅니다. 문제가 있으면 먼저 해결한 뒤 진행하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">errpt | head -20
+errpt -d H -T PERM | head
+lsdev -type disk | grep -v Available
+lspath | grep -v Enabled
+lsmap -all
+lsmap -all -npiv | grep -E &quot;^vfchost|Status&quot;
+lsvg rootvg | grep -E &quot;STALE|QUORUM&quot;
+lsvg -l rootvg | grep -v syncd</pre></div>
+<div class="small"><b>확인</b><ul><li>errpt에 최근 디스크/FC 하드웨어 오류(PERM)가 없을 것</li><li>lspath 결과에 Enabled가 아닌 경로가 없을 것</li><li>lsvg 결과 STALE PPs: 0</li></ul></div>
+</div>
+<div class="step" data-host="lpar10" data-phase="1" data-no="1-5" data-runas="root">
+<div class="h"><span class="no">1-5</span><span class="title">구성 백업</span><span class="who">lpar10 · root</span></div>
+<div class="why">문제가 생기면 이 백업으로 되돌립니다. 백업 파일이 서버 밖에 저장됐는지 확인하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">mksysb -i -e -X /mnt/backup/lpar10_$(date +%Y%m%d).mksysb<span class="c">   # /mnt/backup = NFS 등 외부 백업 경로</span>
+savevg -r -i -f /mnt/backup/lpar10_datavg.savevg datavg<span class="c">   # VG 구조만 백업(-r), 데이터 백업은 별도 정책으로</span></pre></div>
+
+</div>
+<div class="step" data-host="lpar10" data-phase="1" data-no="1-6" data-runas="root">
+<div class="h"><span class="no">1-6</span><span class="title">상태 점검 (변경 없음)</span><span class="who">lpar10 · root</span></div>
+<div class="why">오류 로그, 경로 상태, 동기화 상태를 봅니다. 문제가 있으면 먼저 해결한 뒤 진행하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">errpt | head -20
+errpt -d H -T PERM | head
+lsdev -Cc disk | grep -v Available
+lspath | grep -v Enabled
+lsvg rootvg | grep -E &quot;STALE|QUORUM&quot;
+lsvg -l rootvg | grep -v syncd
+lsvg datavg | grep -E &quot;STALE|QUORUM&quot;
+lsvg -l datavg | grep -v syncd</pre></div>
+<div class="small"><b>확인</b><ul><li>errpt에 최근 디스크/FC 하드웨어 오류(PERM)가 없을 것</li><li>lspath 결과에 Enabled가 아닌 경로가 없을 것</li><li>lsvg 결과 STALE PPs: 0</li></ul></div>
+</div>
+<div class="step" data-host="lpar11" data-phase="1" data-no="1-7" data-runas="root">
+<div class="h"><span class="no">1-7</span><span class="title">구성 백업</span><span class="who">lpar11 · root</span></div>
+<div class="why">문제가 생기면 이 백업으로 되돌립니다. 백업 파일이 서버 밖에 저장됐는지 확인하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">mksysb -i -e -X /mnt/backup/lpar11_$(date +%Y%m%d).mksysb<span class="c">   # /mnt/backup = NFS 등 외부 백업 경로</span>
+savevg -r -i -f /mnt/backup/lpar11_dbvg.savevg dbvg<span class="c">   # VG 구조만 백업(-r), 데이터 백업은 별도 정책으로</span></pre></div>
+
+</div>
+<div class="step" data-host="lpar11" data-phase="1" data-no="1-8" data-runas="root">
+<div class="h"><span class="no">1-8</span><span class="title">상태 점검 (변경 없음)</span><span class="who">lpar11 · root</span></div>
+<div class="why">오류 로그, 경로 상태, 동기화 상태를 봅니다. 문제가 있으면 먼저 해결한 뒤 진행하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">errpt | head -20
+errpt -d H -T PERM | head
+lsdev -Cc disk | grep -v Available
+lspath | grep -v Enabled
+lsvg rootvg | grep -E &quot;STALE|QUORUM&quot;
+lsvg -l rootvg | grep -v syncd
+lsvg dbvg | grep -E &quot;STALE|QUORUM&quot;
+lsvg -l dbvg | grep -v syncd</pre></div>
+<div class="small"><b>확인</b><ul><li>errpt에 최근 디스크/FC 하드웨어 오류(PERM)가 없을 것</li><li>lspath 결과에 Enabled가 아닌 경로가 없을 것</li><li>lsvg 결과 STALE PPs: 0</li></ul></div>
+</div>
+<div class="phase" data-phase="2"><div class="pt">2단계. 신규 LUN 할당·인식</div><div class="pd">신규 LUN을 서버가 인식하게 하고 속성을 맞춥니다. 아직 데이터는 움직이지 않습니다.</div></div>
+<div class="step" data-host="스토리지/SAN" data-phase="2" data-no="2-1" data-runas="스토리지 담당">
+<div class="h"><span class="no">2-1</span><span class="title">신규 LUN 생성·조닝·매핑</span><span class="who">스토리지/SAN · 스토리지 담당</span></div>
+<div class="why">아래 &quot;신규 LUN 요청서&quot; 표대로 LUN을 만들고 각 서버(또는 VIOS)의 WWPN에 매핑합니다. 두 패브릭 모두 조닝하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main"><span class="c"># 요청서 표 참조 (크기는 기존 LUN 이상, 공유 LUN은 표에 적힌 모든 호스트에 같은 LUN으로 매핑)</span>
+<span class="c"># NPIV LPAR는 가상 WWPN 쌍(활성/대기)을 모두 조닝해야 LPM이 됩니다. HMC에서 확인:</span>
+<span class="c">#   lshwres -r virtualio --rsubtype fc --level lpar -F lpar_name,wwpns</span></pre></div>
+<div class="small"><b>확인</b><ul><li>스토리지 쪽에서 호스트별 매핑 목록과 LUN 일련번호(NAA)를 받아 둘 것</li></ul></div>
+</div>
+<div class="step" data-host="vios1" data-phase="2" data-no="2-2" data-runas="padmin">
+<div class="h"><span class="no">2-2</span><span class="title">신규 LUN 인식</span><span class="who">vios1 · padmin</span></div>
+<div class="why">스토리지 매핑이 끝난 뒤 장치를 다시 검색합니다. 크기·일련번호·경로 수가 요청서와 같은지 봅니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main"><span class="c"># padmin</span>
+cfgdev
+lsdev -type disk
+chkdev -dev hdisk4 -verbose | grep -E &quot;IDENTIFIER|PHYS2VIRT|PVID|VTD&quot;
+chkdev -dev hdisk5 -verbose | grep -E &quot;IDENTIFIER|PHYS2VIRT|PVID|VTD&quot;</pre></div>
+<div class="small"><b>확인</b><ul><li>신규 디스크마다 경로 2개 이상 Enabled</li><li>크기·일련번호가 요청서와 일치</li><li>PVID none / VG None (아직 아무 데도 쓰이지 않음)</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">rmdev -dev <span class="ph">&lt;신규 hdisk&gt;</span></pre></div></details></div>
+<div class="step" data-host="vios2" data-phase="2" data-no="2-3" data-runas="padmin">
+<div class="h"><span class="no">2-3</span><span class="title">신규 LUN 인식</span><span class="who">vios2 · padmin</span></div>
+<div class="why">스토리지 매핑이 끝난 뒤 장치를 다시 검색합니다. 크기·일련번호·경로 수가 요청서와 같은지 봅니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main"><span class="c"># padmin</span>
+cfgdev
+lsdev -type disk
+chkdev -dev hdisk3 -verbose | grep -E &quot;IDENTIFIER|PHYS2VIRT|PVID|VTD&quot;
+chkdev -dev hdisk4 -verbose | grep -E &quot;IDENTIFIER|PHYS2VIRT|PVID|VTD&quot;
+chkdev -dev hdisk5 -verbose | grep -E &quot;IDENTIFIER|PHYS2VIRT|PVID|VTD&quot;</pre></div>
+<div class="small"><b>확인</b><ul><li>신규 디스크마다 경로 2개 이상 Enabled</li><li>크기·일련번호가 요청서와 일치</li><li>PVID none / VG None (아직 아무 데도 쓰이지 않음)</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">rmdev -dev <span class="ph">&lt;신규 hdisk&gt;</span></pre></div></details></div>
+<div class="step" data-host="vios1" data-phase="2" data-no="2-4" data-runas="padmin">
+<div class="h"><span class="no">2-4</span><span class="title">신규 LUN을 클라이언트 LPAR에 매핑 (vSCSI)</span><span class="who">vios1 · padmin</span></div>
+<div class="why">기존 VTD 옆에 새 VTD를 하나 더 만듭니다. 듀얼 VIOS라면 두 VIOS 모두 같은 LUN을 매핑해야 클라이언트에 경로 2개가 생깁니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">mkvdev -vdev hdisk4 -vadapter vhost0 -dev n_vtd_l10_rvg<span class="c">   # lpar10:hdisk0 대체 (기존 vtd_l10_rvg = hdisk2)</span>
+mkvdev -vdev hdisk5 -vadapter vhost0 -dev n_vtd_l10_data<span class="c">   # lpar10:hdisk1 대체 (기존 vtd_l10_data = hdisk3)</span>
+lsmap -vadapter vhost0</pre></div>
+<div class="small"><b>확인</b><ul><li>새 VTD Status Available, Backing device = 신규 hdisk</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">rmvdev -vtd n_vtd_l10_rvg
+rmvdev -vtd n_vtd_l10_data</pre></div></details></div>
+<div class="step" data-host="vios2" data-phase="2" data-no="2-5" data-runas="padmin">
+<div class="h"><span class="no">2-5</span><span class="title">신규 LUN을 클라이언트 LPAR에 매핑 (vSCSI)</span><span class="who">vios2 · padmin</span></div>
+<div class="why">기존 VTD 옆에 새 VTD를 하나 더 만듭니다. 듀얼 VIOS라면 두 VIOS 모두 같은 LUN을 매핑해야 클라이언트에 경로 2개가 생깁니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">mkvdev -vdev hdisk3 -vadapter vhost0 -dev n_vtd_l10_rvg<span class="c">   # lpar10:hdisk0 대체 (기존 vtd_l10_rvg = hdisk1)</span>
+mkvdev -vdev hdisk4 -vadapter vhost0 -dev n_vtd_l10_data<span class="c">   # lpar10:hdisk1 대체 (기존 vtd_l10_data = hdisk2)</span>
+lsmap -vadapter vhost0</pre></div>
+<div class="small"><b>확인</b><ul><li>새 VTD Status Available, Backing device = 신규 hdisk</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">rmvdev -vtd n_vtd_l10_rvg
+rmvdev -vtd n_vtd_l10_data</pre></div></details></div>
+<div class="step" data-host="lpar11" data-phase="2" data-no="2-6" data-runas="root">
+<div class="h"><span class="no">2-6</span><span class="title">신규 LUN 인식</span><span class="who">lpar11 · root</span></div>
+<div class="why">스토리지 매핑이 끝난 뒤 장치를 다시 검색합니다. 크기·일련번호·경로 수가 요청서와 같은지 봅니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">cfgmgr
+lsdev -Cc disk
+lspv
+lsmpio -ql hdisk2 | grep -E &quot;Vendor|Capacity|Serial&quot;; lspath -l hdisk2
+lsmpio -ql hdisk3 | grep -E &quot;Vendor|Capacity|Serial&quot;; lspath -l hdisk3</pre></div>
+<div class="small"><b>확인</b><ul><li>신규 디스크마다 경로 2개 이상 Enabled</li><li>크기·일련번호가 요청서와 일치</li><li>PVID none / VG None (아직 아무 데도 쓰이지 않음)</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">rmdev -dl <span class="ph">&lt;신규 hdisk&gt;</span><span class="c">   # 잘못 매핑된 경우, 스토리지 매핑 해제 전에</span></pre></div></details></div>
+<div class="step" data-host="lpar10" data-phase="2" data-no="2-7" data-runas="root">
+<div class="h"><span class="no">2-7</span><span class="title">VIOS 매핑 후 신규 vSCSI 디스크 인식</span><span class="who">lpar10 · root</span></div>
+<div class="why">VIOS에서 mkvdev를 끝낸 뒤 실행합니다. 새 hdisk가 생기면 경로(vscsi0, vscsi1)가 둘 다 Enabled인지 봅니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">cfgmgr
+lspv | grep -w None
+lscfg -l &quot;hdisk*&quot; | grep -i virtual<span class="c">   # 위치 코드 끝 -L8x... = VIOS lsmap의 LUN 번호</span>
+lspath | grep vscsi
+chdev -l <span class="ph">&lt;신규 hdisk&gt;</span> -a queue_depth=256 -a hcheck_interval=60<span class="c">   # vSCSI 기본값(queue_depth 3, hcheck 0)을 VIOS에 맞춤</span>
+<span class="c"># 확인한 hdisk 이름으로 collect.sh를 다시 돌리면 &lt;NEW:...&gt; 자리가 실제 이름으로 채워집니다.</span></pre></div>
+<div class="small"><b>확인</b><ul><li>새 디스크마다 vscsi0, vscsi1 두 경로가 Enabled</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">rmdev -dl <span class="ph">&lt;신규 hdisk&gt;</span><span class="c">   # LPAR에서 지운 뒤 VIOS에서 rmvdev</span></pre></div></details></div>
+<div class="step" data-host="lpar11" data-phase="2" data-no="2-8" data-runas="root">
+<div class="h"><span class="no">2-8</span><span class="title">LVM용 신규 디스크에 PVID 부여</span><span class="who">lpar11 · root</span></div>
+<div class="why">extendvg가 자동으로 부여하지만, 미리 넣어 두면 다른 노드·재수집에서 디스크를 찾기 쉽습니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">chdev -l hdisk2 -a pv=yes
+chdev -l hdisk3 -a pv=yes
+lspv</pre></div>
+<div class="small"><b>확인</b><ul><li>lspv에 PVID가 보임</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd"><span class="c"># 필요 시 chdev -l &lt;hdisk&gt; -a pv=clear (VG에 넣기 전까지만)</span></pre></div></details></div>
+<div class="phase" data-phase="3"><div class="pt">3단계. 데이터 이전</div><div class="pd">업무 중에 데이터를 신규 LUN으로 복제·이동합니다. 기존 LUN은 그대로 남아 있어 언제든 되돌릴 수 있습니다.</div></div>
+<div class="step" data-host="vios2" data-phase="3" data-no="3-1" data-runas="padmin">
+<div class="h"><span class="no">3-1</span><span class="title">VIOS rootvg 미러 생성 (mirrorios)</span><span class="who">vios2 · padmin</span></div>
+<div class="why">VIOS rootvg는 mirrorios로 미러합니다. -defer를 주면 재부팅하지 않습니다. 클라이언트 서비스에는 영향이 없습니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">extendvg -f rootvg hdisk5
+mirrorios -defer -f hdisk5
+lsvg -lv rootvg
+bootlist -mode normal -ls</pre></div>
+<div class="small"><b>확인</b><ul><li>lsvg -lv rootvg: 모든 LV 상태 syncd</li><li>bootlist에 신규 디스크 포함</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">unmirrorios hdisk5
+reducevg rootvg hdisk5</pre></div></details></div>
+<div class="step" data-host="lpar10" data-phase="3" data-no="3-2" data-runas="root">
+<div class="h"><span class="no">3-2</span><span class="title">rootvg: 신규 디스크를 VG에 추가</span><span class="who">lpar10 · root</span></div>
+<div class="why">VG에 디스크만 추가합니다. 데이터는 아직 움직이지 않습니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">extendvg rootvg <span class="ph">&lt;NEW:hdisk0&gt;</span>
+lsvg -p rootvg</pre></div>
+<div class="small"><b>확인</b><ul><li>lsvg -p rootvg 에 신규 디스크가 active로 보임</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">reducevg rootvg <span class="ph">&lt;NEW:hdisk0&gt;</span></pre></div></details></div>
+<div class="step" data-host="lpar10" data-phase="3" data-no="3-3" data-runas="root">
+<div class="h"><span class="no">3-3</span><span class="title">rootvg: 미러 생성·동기화</span><span class="who">lpar10 · root</span></div>
+<div class="why">모든 LV에 신규 디스크 쪽 사본을 하나 더 만듭니다(업무 중 가능). 데이터 38.6 GB, 참고 시간 약 5분 (스토리지 성능에 따라 다름). mirrorvg는 쿼럼을 끄므로 4단계에서 원래 값으로 되돌립니다. rootvg는 부트 이미지(bosboot)와 부트 순서(bootlist)도 신규 디스크를 앞에 둡니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">mirrorvg -s rootvg <span class="ph">&lt;NEW:hdisk0&gt;</span>
+nohup syncvg -P 8 -v rootvg &gt; /tmp/sanmig_syncvg_rootvg.log 2&gt;&amp;1 &amp;
+<span class="c"># 진행 확인: 아래 값이 0이 될 때까지 반복</span>
+lsvg rootvg | grep STALE
+bosboot -ad /dev/<span class="ph">&lt;NEW:hdisk0&gt;</span>
+bootlist -m normal <span class="ph">&lt;NEW:hdisk0&gt;</span> hdisk0
+bootlist -m normal -o</pre></div>
+<div class="small"><b>확인</b><ul><li>lsvg rootvg | grep STALE   # STALE PPs: 0</li><li>lsvg -l rootvg   # 모든 LV의 PPs = LPs x 2, 상태 syncd</li><li>bootlist -m normal -o 첫 줄이 &lt;NEW:hdisk0&gt;</li><li>ipl_varyon -i 에서 &lt;NEW:hdisk0&gt; BOOT DEVICE = YES</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">unmirrorvg rootvg <span class="ph">&lt;NEW:hdisk0&gt;</span>
+reducevg rootvg <span class="ph">&lt;NEW:hdisk0&gt;</span>
+bootlist -m normal hdisk0
+bosboot -ad /dev/hdisk0</pre></div></details></div>
+<div class="step" data-host="lpar11" data-phase="3" data-no="3-4" data-runas="root">
+<div class="h"><span class="no">3-4</span><span class="title">rootvg: 신규 디스크를 VG에 추가</span><span class="who">lpar11 · root</span></div>
+<div class="why">VG에 디스크만 추가합니다. 데이터는 아직 움직이지 않습니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">extendvg rootvg hdisk2
+lsvg -p rootvg</pre></div>
+<div class="small"><b>확인</b><ul><li>lsvg -p rootvg 에 신규 디스크가 active로 보임</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">reducevg rootvg hdisk2</pre></div></details></div>
+<div class="step" data-host="lpar11" data-phase="3" data-no="3-5" data-runas="root">
+<div class="h"><span class="no">3-5</span><span class="title">rootvg: 미러 생성·동기화</span><span class="who">lpar11 · root</span></div>
+<div class="why">모든 LV에 신규 디스크 쪽 사본을 하나 더 만듭니다(업무 중 가능). 데이터 38.6 GB, 참고 시간 약 5분 (스토리지 성능에 따라 다름). mirrorvg는 쿼럼을 끄므로 4단계에서 원래 값으로 되돌립니다. rootvg는 부트 이미지(bosboot)와 부트 순서(bootlist)도 신규 디스크를 앞에 둡니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">mirrorvg -s rootvg hdisk2
+nohup syncvg -P 8 -v rootvg &gt; /tmp/sanmig_syncvg_rootvg.log 2&gt;&amp;1 &amp;
+<span class="c"># 진행 확인: 아래 값이 0이 될 때까지 반복</span>
+lsvg rootvg | grep STALE
+bosboot -ad /dev/hdisk2
+bootlist -m normal hdisk2 hdisk0
+bootlist -m normal -o</pre></div>
+<div class="small"><b>확인</b><ul><li>lsvg rootvg | grep STALE   # STALE PPs: 0</li><li>lsvg -l rootvg   # 모든 LV의 PPs = LPs x 2, 상태 syncd</li><li>bootlist -m normal -o 첫 줄이 hdisk2</li><li>ipl_varyon -i 에서 hdisk2 BOOT DEVICE = YES</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">unmirrorvg rootvg hdisk2
+reducevg rootvg hdisk2
+bootlist -m normal hdisk0
+bosboot -ad /dev/hdisk0</pre></div></details></div>
+<div class="step" data-host="lpar10" data-phase="3" data-no="3-6" data-runas="root">
+<div class="h"><span class="no">3-6</span><span class="title">datavg: 신규 디스크를 VG에 추가</span><span class="who">lpar10 · root</span></div>
+<div class="why">VG에 디스크만 추가합니다. 데이터는 아직 움직이지 않습니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">extendvg datavg <span class="ph">&lt;NEW:hdisk1&gt;</span>
+lsvg -p datavg</pre></div>
+<div class="small"><b>확인</b><ul><li>lsvg -p datavg 에 신규 디스크가 active로 보임</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">reducevg datavg <span class="ph">&lt;NEW:hdisk1&gt;</span></pre></div></details></div>
+<div class="step" data-host="lpar10" data-phase="3" data-no="3-7" data-runas="root">
+<div class="h"><span class="no">3-7</span><span class="title">datavg: 미러 생성·동기화</span><span class="who">lpar10 · root</span></div>
+<div class="why">모든 LV에 신규 디스크 쪽 사본을 하나 더 만듭니다(업무 중 가능). 데이터 137.6 GB, 참고 시간 약 16분 (스토리지 성능에 따라 다름). mirrorvg는 쿼럼을 끄므로 4단계에서 원래 값으로 되돌립니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">mirrorvg -s datavg <span class="ph">&lt;NEW:hdisk1&gt;</span>
+nohup syncvg -P 8 -v datavg &gt; /tmp/sanmig_syncvg_datavg.log 2&gt;&amp;1 &amp;
+<span class="c"># 진행 확인: 아래 값이 0이 될 때까지 반복</span>
+lsvg datavg | grep STALE</pre></div>
+<div class="small"><b>확인</b><ul><li>lsvg datavg | grep STALE   # STALE PPs: 0</li><li>lsvg -l datavg   # 모든 LV의 PPs = LPs x 2, 상태 syncd</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">unmirrorvg datavg <span class="ph">&lt;NEW:hdisk1&gt;</span>
+reducevg datavg <span class="ph">&lt;NEW:hdisk1&gt;</span></pre></div></details></div>
+<div class="step" data-host="lpar11" data-phase="3" data-no="3-8" data-runas="root">
+<div class="h"><span class="no">3-8</span><span class="title">dbvg: 신규 디스크를 VG에 추가</span><span class="who">lpar11 · root</span></div>
+<div class="why">VG에 디스크만 추가합니다. 데이터는 아직 움직이지 않습니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">extendvg dbvg hdisk3
+lsvg -p dbvg</pre></div>
+<div class="small"><b>확인</b><ul><li>lsvg -p dbvg 에 신규 디스크가 active로 보임</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">reducevg dbvg hdisk3</pre></div></details></div>
+<div class="step" data-host="lpar11" data-phase="3" data-no="3-9" data-runas="root">
+<div class="h"><span class="no">3-9</span><span class="title">dbvg: 미러 생성·동기화</span><span class="who">lpar11 · root</span></div>
+<div class="why">모든 LV에 신규 디스크 쪽 사본을 하나 더 만듭니다(업무 중 가능). 데이터 375.1 GB, 참고 시간 약 43분 (스토리지 성능에 따라 다름). mirrorvg는 쿼럼을 끄므로 4단계에서 원래 값으로 되돌립니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">mirrorvg -s dbvg hdisk3
+nohup syncvg -P 8 -v dbvg &gt; /tmp/sanmig_syncvg_dbvg.log 2&gt;&amp;1 &amp;
+<span class="c"># 진행 확인: 아래 값이 0이 될 때까지 반복</span>
+lsvg dbvg | grep STALE</pre></div>
+<div class="small"><b>확인</b><ul><li>lsvg dbvg | grep STALE   # STALE PPs: 0</li><li>lsvg -l dbvg   # 모든 LV의 PPs = LPs x 2, 상태 syncd</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">unmirrorvg dbvg hdisk3
+reducevg dbvg hdisk3</pre></div></details></div>
+<div class="phase" data-phase="4"><div class="pt">4단계. 기존 디스크 분리</div><div class="pd">기존 LUN에서 데이터를 떼어 내고 장치를 제거합니다. 이 단계부터는 되돌리기가 어려워지니 3단계 확인을 마친 뒤 진행하세요.</div></div>
+<div class="step" data-host="vios2" data-phase="4" data-no="4-1" data-runas="padmin">
+<div class="h"><span class="no">4-1</span><span class="title">VIOS rootvg: 기존 디스크 제거</span><span class="who">vios2 · padmin</span></div>
+<div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">unmirrorios hdisk0
+reducevg rootvg hdisk0
+bootlist -mode normal hdisk5
+bootlist -mode normal -ls
+<span class="c"># 부트 이미지 재생성 (root)</span>
+oem_setup_env
+bosboot -ad /dev/hdisk5
+exit</pre></div>
+<div class="small"><b>확인</b><ul><li>lsvg -pv rootvg: 신규 디스크만</li><li>bootlist -mode normal -ls = 신규 디스크</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">extendvg -f rootvg hdisk0
+mirrorios -defer -f hdisk0</pre></div></details></div>
+<div class="step" data-host="lpar10" data-phase="4" data-no="4-2" data-runas="root">
+<div class="h"><span class="no">4-2</span><span class="title">rootvg: 기존 디스크 사본 제거</span><span class="who">lpar10 · root</span></div>
+<div class="why">기존 디스크 쪽 사본만 지우고 VG에서 뺍니다. 3단계 STALE 0을 확인한 뒤 실행하세요. 이후 되돌리려면 다시 미러해야 합니다. rootvg는 부트 레코드를 지우고(chpv -c) 신규 디스크로 부트 이미지와 부트 순서를 다시 만듭니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">unmirrorvg rootvg hdisk0
+lspv -l hdisk0<span class="c">   # 비어 있어야 함</span>
+<span class="c"># lg_dumplv 등이 남아 있으면: sysdumpdev -P -p /dev/sysdumpnull; migratepv -l lg_dumplv hdisk0 &lt;NEW:hdisk0&gt;; sysdumpdev -P -p /dev/lg_dumplv</span>
+chpv -c hdisk0
+reducevg rootvg hdisk0
+chvg -Qy rootvg<span class="c">   # 원래 쿼럼 설정(Enabled)으로 복구, 다음 varyon부터 적용</span>
+bosboot -ad /dev/<span class="ph">&lt;NEW:hdisk0&gt;</span>
+bootlist -m normal <span class="ph">&lt;NEW:hdisk0&gt;</span>
+bootlist -m normal -o
+ipl_varyon -i
+lsvg -p rootvg</pre></div>
+<div class="small"><b>확인</b><ul><li>lsvg -p rootvg: 신규 디스크만 남음</li><li>lsvg -l rootvg: PPs = LPs</li><li>bootinfo -b / bootlist -m normal -o = &lt;NEW:hdisk0&gt;</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">extendvg rootvg hdisk0
+mirrorvg rootvg hdisk0<span class="c">   # 기존 LUN 매핑이 살아 있을 때만</span></pre></div></details></div>
+<div class="step" data-host="lpar11" data-phase="4" data-no="4-3" data-runas="root">
+<div class="h"><span class="no">4-3</span><span class="title">rootvg: 기존 디스크 사본 제거</span><span class="who">lpar11 · root</span></div>
+<div class="why">기존 디스크 쪽 사본만 지우고 VG에서 뺍니다. 3단계 STALE 0을 확인한 뒤 실행하세요. 이후 되돌리려면 다시 미러해야 합니다. rootvg는 부트 레코드를 지우고(chpv -c) 신규 디스크로 부트 이미지와 부트 순서를 다시 만듭니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">unmirrorvg rootvg hdisk0
+lspv -l hdisk0<span class="c">   # 비어 있어야 함</span>
+<span class="c"># lg_dumplv 등이 남아 있으면: sysdumpdev -P -p /dev/sysdumpnull; migratepv -l lg_dumplv hdisk0 hdisk2; sysdumpdev -P -p /dev/lg_dumplv</span>
+chpv -c hdisk0
+reducevg rootvg hdisk0
+chvg -Qy rootvg<span class="c">   # 원래 쿼럼 설정(Enabled)으로 복구, 다음 varyon부터 적용</span>
+bosboot -ad /dev/hdisk2
+bootlist -m normal hdisk2
+bootlist -m normal -o
+ipl_varyon -i
+lsvg -p rootvg</pre></div>
+<div class="small"><b>확인</b><ul><li>lsvg -p rootvg: 신규 디스크만 남음</li><li>lsvg -l rootvg: PPs = LPs</li><li>bootinfo -b / bootlist -m normal -o = hdisk2</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">extendvg rootvg hdisk0
+mirrorvg rootvg hdisk0<span class="c">   # 기존 LUN 매핑이 살아 있을 때만</span></pre></div></details></div>
+<div class="step" data-host="lpar10" data-phase="4" data-no="4-4" data-runas="root">
+<div class="h"><span class="no">4-4</span><span class="title">datavg: 기존 디스크 사본 제거</span><span class="who">lpar10 · root</span></div>
+<div class="why">기존 디스크 쪽 사본만 지우고 VG에서 뺍니다. 3단계 STALE 0을 확인한 뒤 실행하세요. 이후 되돌리려면 다시 미러해야 합니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">unmirrorvg datavg hdisk1
+lspv -l hdisk1<span class="c">   # 비어 있어야 함</span>
+reducevg datavg hdisk1
+chvg -Qy datavg<span class="c">   # 원래 쿼럼 설정(Enabled)으로 복구, 다음 varyon부터 적용</span>
+lsvg -p datavg</pre></div>
+<div class="small"><b>확인</b><ul><li>lsvg -p datavg: 신규 디스크만 남음</li><li>lsvg -l datavg: PPs = LPs</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">extendvg datavg hdisk1
+mirrorvg datavg hdisk1<span class="c">   # 기존 LUN 매핑이 살아 있을 때만</span></pre></div></details></div>
+<div class="step" data-host="lpar11" data-phase="4" data-no="4-5" data-runas="root">
+<div class="h"><span class="no">4-5</span><span class="title">dbvg: 기존 디스크 사본 제거</span><span class="who">lpar11 · root</span></div>
+<div class="why">기존 디스크 쪽 사본만 지우고 VG에서 뺍니다. 3단계 STALE 0을 확인한 뒤 실행하세요. 이후 되돌리려면 다시 미러해야 합니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">unmirrorvg dbvg hdisk1
+lspv -l hdisk1<span class="c">   # 비어 있어야 함</span>
+reducevg dbvg hdisk1
+chvg -Qy dbvg<span class="c">   # 원래 쿼럼 설정(Enabled)으로 복구, 다음 varyon부터 적용</span>
+lsvg -p dbvg</pre></div>
+<div class="small"><b>확인</b><ul><li>lsvg -p dbvg: 신규 디스크만 남음</li><li>lsvg -l dbvg: PPs = LPs</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">extendvg dbvg hdisk1
+mirrorvg dbvg hdisk1<span class="c">   # 기존 LUN 매핑이 살아 있을 때만</span></pre></div></details></div>
+<div class="step" data-host="lpar10" data-phase="4" data-no="4-6" data-runas="root">
+<div class="h"><span class="no">4-6</span><span class="title">기존 디스크 장치 제거</span><span class="who">lpar10 · root</span></div>
+<div class="why">위의 4단계 작업이 모두 끝나 기존 디스크가 아무 데도 쓰이지 않을 때 실행합니다. GPFS·PowerHA·RAC처럼 여러 노드가 보는 LUN은 모든 노드에서 지웁니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">lspv | grep -w hdisk0<span class="c">   # VG None, 사용 중 아님</span>
+lspv | grep -w hdisk1<span class="c">   # VG None, 사용 중 아님</span>
+rmdev -dl hdisk0
+rmdev -dl hdisk1</pre></div>
+<div class="small"><b>확인</b><ul><li>lspv에 기존 디스크가 없음</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">cfgmgr<span class="c">   # 스토리지 매핑 해제 전이면 다시 인식</span></pre></div></details></div>
+<div class="step" data-host="lpar11" data-phase="4" data-no="4-7" data-runas="root">
+<div class="h"><span class="no">4-7</span><span class="title">기존 디스크 장치 제거</span><span class="who">lpar11 · root</span></div>
+<div class="why">위의 4단계 작업이 모두 끝나 기존 디스크가 아무 데도 쓰이지 않을 때 실행합니다. GPFS·PowerHA·RAC처럼 여러 노드가 보는 LUN은 모든 노드에서 지웁니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">lspv | grep -w hdisk0<span class="c">   # VG None, 사용 중 아님</span>
+lspv | grep -w hdisk1<span class="c">   # VG None, 사용 중 아님</span>
+rmdev -dl hdisk0
+rmdev -dl hdisk1</pre></div>
+<div class="small"><b>확인</b><ul><li>lspv에 기존 디스크가 없음</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">cfgmgr<span class="c">   # 스토리지 매핑 해제 전이면 다시 인식</span></pre></div></details></div>
+<div class="step" data-host="vios2" data-phase="4" data-no="4-8" data-runas="padmin">
+<div class="h"><span class="no">4-8</span><span class="title">기존 디스크 장치 제거</span><span class="who">vios2 · padmin</span></div>
+<div class="why">위의 4단계 작업이 모두 끝나 기존 디스크가 아무 데도 쓰이지 않을 때 실행합니다. </div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">lspv | grep -w hdisk0
+rmdev -dev hdisk0</pre></div>
+<div class="small"><b>확인</b><ul><li>lspv에 기존 디스크가 없음</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">cfgdev<span class="c">   # 스토리지 매핑 해제 전이면 다시 인식</span></pre></div></details></div>
+<div class="step" data-host="vios1" data-phase="4" data-no="4-9" data-runas="padmin">
+<div class="h"><span class="no">4-9</span><span class="title">기존 vSCSI 매핑(VTD)·디스크 제거</span><span class="who">vios1 · padmin</span></div>
+<div class="why">클라이언트 LPAR에서 기존 hdisk를 먼저 지운 다음 실행합니다. 순서가 바뀌면 클라이언트에 Missing/Failed 경로가 남습니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">rmvdev -vtd vtd_l10_rvg<span class="c">   # 기존 hdisk2</span>
+rmvdev -vtd vtd_l10_data<span class="c">   # 기존 hdisk3</span>
+rmdev -dev hdisk2
+rmdev -dev hdisk3
+lsmap -vadapter vhost0</pre></div>
+<div class="small"><b>확인</b><ul><li>lsmap: 기존 VTD 없음, 신규 VTD만 Available</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">mkvdev -vdev <span class="ph">&lt;기존 hdisk&gt;</span> -vadapter <span class="ph">&lt;vhost&gt;</span> -dev <span class="ph">&lt;VTD&gt;</span><span class="c">   # 매핑 해제 전이면</span></pre></div></details></div>
+<div class="step" data-host="vios2" data-phase="4" data-no="4-10" data-runas="padmin">
+<div class="h"><span class="no">4-10</span><span class="title">기존 vSCSI 매핑(VTD)·디스크 제거</span><span class="who">vios2 · padmin</span></div>
+<div class="why">클라이언트 LPAR에서 기존 hdisk를 먼저 지운 다음 실행합니다. 순서가 바뀌면 클라이언트에 Missing/Failed 경로가 남습니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">rmvdev -vtd vtd_l10_rvg<span class="c">   # 기존 hdisk1</span>
+rmvdev -vtd vtd_l10_data<span class="c">   # 기존 hdisk2</span>
+rmdev -dev hdisk1
+rmdev -dev hdisk2
+lsmap -vadapter vhost0</pre></div>
+<div class="small"><b>확인</b><ul><li>lsmap: 기존 VTD 없음, 신규 VTD만 Available</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">mkvdev -vdev <span class="ph">&lt;기존 hdisk&gt;</span> -vadapter <span class="ph">&lt;vhost&gt;</span> -dev <span class="ph">&lt;VTD&gt;</span><span class="c">   # 매핑 해제 전이면</span></pre></div></details></div>
+<div class="step" data-host="스토리지/SAN" data-phase="4" data-no="4-11" data-runas="스토리지 담당">
+<div class="h"><span class="no">4-11</span><span class="title">기존 LUN 매핑 해제</span><span class="who">스토리지/SAN · 스토리지 담당</span></div>
+<div class="why">모든 서버에서 기존 디스크를 지운 뒤에 해제합니다. 바로 지우지 말고 합의한 보존 기간 동안 LUN을 남겨 두면 최후의 되돌리기 수단이 됩니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main"><span class="c"># 요청서 표의 &quot;기존 LUN&quot; 일련번호 기준으로 호스트 매핑 해제 → 보존 기간 후 LUN 삭제</span></pre></div>
+<div class="small"><b>확인</b><ul><li>스토리지 쪽 매핑 해제 목록 = 요청서의 기존 LUN 목록</li></ul></div>
+<details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">LUN을 지우기 전이면: 같은 LUN을 같은 호스트에 다시 매핑 → cfgmgr (VIOS는 cfgdev) → 위 4단계를 거꾸로 (extendvg/mirrorvg 등)</pre></div></details></div>
+<div class="step" data-host="vios1" data-phase="4" data-no="4-12" data-runas="padmin">
+<div class="h"><span class="no">4-12</span><span class="title">매핑 해제 후 장치 재확인</span><span class="who">vios1 · padmin</span></div>
+<div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">cfgdev
+lsdev -type disk | grep -v Available
+lspath | grep -v Enabled</pre></div>
+<div class="small"><b>확인</b><ul><li>기존 디스크가 다시 생기지 않음</li><li>Defined/Missing/Failed 없음</li></ul></div>
+</div>
+<div class="step" data-host="vios2" data-phase="4" data-no="4-13" data-runas="padmin">
+<div class="h"><span class="no">4-13</span><span class="title">매핑 해제 후 장치 재확인</span><span class="who">vios2 · padmin</span></div>
+<div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">cfgdev
+lsdev -type disk | grep -v Available
+lspath | grep -v Enabled</pre></div>
+<div class="small"><b>확인</b><ul><li>기존 디스크가 다시 생기지 않음</li><li>Defined/Missing/Failed 없음</li></ul></div>
+</div>
+<div class="step" data-host="lpar10" data-phase="4" data-no="4-14" data-runas="root">
+<div class="h"><span class="no">4-14</span><span class="title">매핑 해제 후 장치 재확인</span><span class="who">lpar10 · root</span></div>
+<div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">cfgmgr
+lsdev -Cc disk | grep -v Available
+lspath | grep -v Enabled
+errpt | head</pre></div>
+<div class="small"><b>확인</b><ul><li>기존 디스크가 다시 생기지 않음</li><li>Defined/Missing/Failed 없음</li></ul></div>
+</div>
+<div class="step" data-host="lpar11" data-phase="4" data-no="4-15" data-runas="root">
+<div class="h"><span class="no">4-15</span><span class="title">매핑 해제 후 장치 재확인</span><span class="who">lpar11 · root</span></div>
+<div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">cfgmgr
+lsdev -Cc disk | grep -v Available
+lspath | grep -v Enabled
+errpt | head</pre></div>
+<div class="small"><b>확인</b><ul><li>기존 디스크가 다시 생기지 않음</li><li>Defined/Missing/Failed 없음</li></ul></div>
+</div>
+<div class="phase" data-phase="5"><div class="pt">5단계. 사후 확인</div><div class="pd">결과를 확인하고 다시 수집해 sanmig 사후 검증으로 비교합니다.</div></div>
+<div class="step" data-host="vios1" data-phase="5" data-no="5-1" data-runas="root (oem_setup_env)">
+<div class="h"><span class="no">5-1</span><span class="title">이관 결과 확인·재수집</span><span class="who">vios1 · root (oem_setup_env)</span></div>
+<div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">lsmap -all
+lsdev -type disk
+lspath | grep -v Enabled
+bootlist -mode normal -ls
+
+<span class="c"># 다시 수집해서 sanmig &quot;사후 검증&quot; 탭에 넣으세요</span>
+ksh collect.sh &gt; /tmp/sanmig_vios1_after.txt 2&gt;&amp;1</pre></div>
+<div class="small"><b>확인</b><ul><li>sanmig 사후 검증 결과 &quot;완료&quot;</li></ul></div>
+</div>
+<div class="step" data-host="vios2" data-phase="5" data-no="5-2" data-runas="root (oem_setup_env)">
+<div class="h"><span class="no">5-2</span><span class="title">이관 결과 확인·재수집</span><span class="who">vios2 · root (oem_setup_env)</span></div>
+<div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">lsmap -all
+lsdev -type disk
+lspath | grep -v Enabled
+bootlist -mode normal -ls
+lsvg -p rootvg
+lsvg rootvg | grep STALE
+
+<span class="c"># 다시 수집해서 sanmig &quot;사후 검증&quot; 탭에 넣으세요</span>
+ksh collect.sh &gt; /tmp/sanmig_vios2_after.txt 2&gt;&amp;1</pre></div>
+<div class="small"><b>확인</b><ul><li>sanmig 사후 검증 결과 &quot;완료&quot;</li></ul></div>
+</div>
+<div class="step down" data-host="vios2" data-phase="5" data-no="5-3" data-runas="padmin">
+<div class="h"><span class="no">5-3</span><span class="title">VIOS 신규 디스크로 부팅 시험 (정비 창, 권장)</span><span class="who">vios2 · padmin</span><span class="badge bad">다운타임</span></div>
+<div class="why">VIOS를 재부팅하는 동안 클라이언트는 다른 VIOS 경로로만 동작합니다. 먼저 모든 클라이언트 LPAR에서 다른 VIOS 쪽 경로가 Enabled인지 확인하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main"><span class="c"># 각 클라이언트 LPAR에서: lspath | grep -v Enabled  (결과 없어야 함)</span>
+bootlist -mode normal -ls
+shutdown -restart
+<span class="c"># 기동 후</span>
+lsvg -pv rootvg
+lsmap -all | grep -E &quot;^vhost|Status&quot;</pre></div>
+<div class="small"><b>확인</b><ul><li>신규 디스크로 부팅</li><li>모든 VTD Available, 클라이언트 경로 복구</li></ul></div>
+</div>
+<div class="step" data-host="lpar10" data-phase="5" data-no="5-4" data-runas="root">
+<div class="h"><span class="no">5-4</span><span class="title">이관 결과 확인·재수집</span><span class="who">lpar10 · root</span></div>
+<div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">lspv
+lspath | grep -v Enabled
+bootinfo -b
+bootlist -m normal -o
+df -g
+errpt | head
+lsvg -p rootvg
+lsvg rootvg | grep STALE
+lsvg -p datavg
+lsvg datavg | grep STALE
+
+<span class="c"># 다시 수집해서 sanmig &quot;사후 검증&quot; 탭에 넣으세요</span>
+ksh collect.sh &gt; /tmp/sanmig_lpar10_after.txt 2&gt;&amp;1</pre></div>
+<div class="small"><b>확인</b><ul><li>sanmig 사후 검증 결과 &quot;완료&quot;</li></ul></div>
+</div>
+<div class="step down" data-host="lpar10" data-phase="5" data-no="5-5" data-runas="root">
+<div class="h"><span class="no">5-5</span><span class="title">신규 디스크로 부팅 시험 (정비 창, 권장)</span><span class="who">lpar10 · root</span><span class="badge bad">다운타임</span></div>
+<div class="why">부트 디스크를 바꿨으므로 정비 시간에 한 번 재부팅해 신규 디스크로 올라오는지 확인하면 안심할 수 있습니다. 부팅 실패 시 SMS 메뉴에서 신규 디스크를 직접 고르거나 mksysb로 복구합니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">bootlist -m normal -o
+shutdown -Fr
+<span class="c"># 기동 후</span>
+bootinfo -b
+lsvg -p rootvg</pre></div>
+<div class="small"><b>확인</b><ul><li>bootinfo -b = 신규 디스크</li></ul></div>
+</div>
+<div class="step" data-host="lpar11" data-phase="5" data-no="5-6" data-runas="root">
+<div class="h"><span class="no">5-6</span><span class="title">이관 결과 확인·재수집</span><span class="who">lpar11 · root</span></div>
+<div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">lspv
+lspath | grep -v Enabled
+bootinfo -b
+bootlist -m normal -o
+df -g
+errpt | head
+lsvg -p rootvg
+lsvg rootvg | grep STALE
+lsvg -p dbvg
+lsvg dbvg | grep STALE
+
+<span class="c"># 다시 수집해서 sanmig &quot;사후 검증&quot; 탭에 넣으세요</span>
+ksh collect.sh &gt; /tmp/sanmig_lpar11_after.txt 2&gt;&amp;1</pre></div>
+<div class="small"><b>확인</b><ul><li>sanmig 사후 검증 결과 &quot;완료&quot;</li></ul></div>
+</div>
+<div class="step down" data-host="lpar11" data-phase="5" data-no="5-7" data-runas="root">
+<div class="h"><span class="no">5-7</span><span class="title">신규 디스크로 부팅 시험 (정비 창, 권장)</span><span class="who">lpar11 · root</span><span class="badge bad">다운타임</span></div>
+<div class="why">부트 디스크를 바꿨으므로 정비 시간에 한 번 재부팅해 신규 디스크로 올라오는지 확인하면 안심할 수 있습니다. 부팅 실패 시 SMS 메뉴에서 신규 디스크를 직접 고르거나 mksysb로 복구합니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">bootlist -m normal -o
+shutdown -Fr
+<span class="c"># 기동 후</span>
+bootinfo -b
+lsvg -p rootvg</pre></div>
+<div class="small"><b>확인</b><ul><li>bootinfo -b = 신규 디스크</li></ul></div>
+</div>
+<h2 id="rb">되돌리기 계획</h2><p class="mut">3단계까지는 기존 LUN에 데이터가 그대로 있어 언제든 되돌릴 수 있습니다. 4단계에서 기존 사본을 지운 뒤에는 다시 미러하거나 백업에서 복구해야 하고, 스토리지에서 기존 LUN 매핑을 해제한 뒤에는 LUN을 다시 매핑해야 합니다. 그래서 기존 LUN은 보존 기간 동안 지우지 않기를 권합니다.</p>
+<div class="card"><table><tr><th>단계</th><th>호스트</th><th>작업</th><th>되돌리는 방법</th></tr><tr><td class="n">2-2</td><td class="small">vios1</td><td class="small">신규 LUN 인식</td><td class="mono small">rmdev -dev &lt;신규 hdisk&gt;</td></tr><tr><td class="n">2-3</td><td class="small">vios2</td><td class="small">신규 LUN 인식</td><td class="mono small">rmdev -dev &lt;신규 hdisk&gt;</td></tr><tr><td class="n">2-4</td><td class="small">vios1</td><td class="small">신규 LUN을 클라이언트 LPAR에 매핑 (vSCSI)</td><td class="mono small">rmvdev -vtd n_vtd_l10_rvg<br>rmvdev -vtd n_vtd_l10_data</td></tr><tr><td class="n">2-5</td><td class="small">vios2</td><td class="small">신규 LUN을 클라이언트 LPAR에 매핑 (vSCSI)</td><td class="mono small">rmvdev -vtd n_vtd_l10_rvg<br>rmvdev -vtd n_vtd_l10_data</td></tr><tr><td class="n">2-6</td><td class="small">lpar11</td><td class="small">신규 LUN 인식</td><td class="mono small">rmdev -dl &lt;신규 hdisk&gt;   # 잘못 매핑된 경우, 스토리지 매핑 해제 전에</td></tr><tr><td class="n">2-7</td><td class="small">lpar10</td><td class="small">VIOS 매핑 후 신규 vSCSI 디스크 인식</td><td class="mono small">rmdev -dl &lt;신규 hdisk&gt;   # LPAR에서 지운 뒤 VIOS에서 rmvdev</td></tr><tr><td class="n">2-8</td><td class="small">lpar11</td><td class="small">LVM용 신규 디스크에 PVID 부여</td><td class="mono small"># 필요 시 chdev -l &lt;hdisk&gt; -a pv=clear (VG에 넣기 전까지만)</td></tr><tr><td class="n">3-1</td><td class="small">vios2</td><td class="small">VIOS rootvg 미러 생성 (mirrorios)</td><td class="mono small">unmirrorios hdisk5<br>reducevg rootvg hdisk5</td></tr><tr><td class="n">3-2</td><td class="small">lpar10</td><td class="small">rootvg: 신규 디스크를 VG에 추가</td><td class="mono small">reducevg rootvg &lt;NEW:hdisk0&gt;</td></tr><tr><td class="n">3-3</td><td class="small">lpar10</td><td class="small">rootvg: 미러 생성·동기화</td><td class="mono small">unmirrorvg rootvg &lt;NEW:hdisk0&gt;<br>reducevg rootvg &lt;NEW:hdisk0&gt;<br>bootlist -m normal hdisk0<br>bosboot -ad /dev/hdisk0</td></tr><tr><td class="n">3-4</td><td class="small">lpar11</td><td class="small">rootvg: 신규 디스크를 VG에 추가</td><td class="mono small">reducevg rootvg hdisk2</td></tr><tr><td class="n">3-5</td><td class="small">lpar11</td><td class="small">rootvg: 미러 생성·동기화</td><td class="mono small">unmirrorvg rootvg hdisk2<br>reducevg rootvg hdisk2<br>bootlist -m normal hdisk0<br>bosboot -ad /dev/hdisk0</td></tr><tr><td class="n">3-6</td><td class="small">lpar10</td><td class="small">datavg: 신규 디스크를 VG에 추가</td><td class="mono small">reducevg datavg &lt;NEW:hdisk1&gt;</td></tr><tr><td class="n">3-7</td><td class="small">lpar10</td><td class="small">datavg: 미러 생성·동기화</td><td class="mono small">unmirrorvg datavg &lt;NEW:hdisk1&gt;<br>reducevg datavg &lt;NEW:hdisk1&gt;</td></tr><tr><td class="n">3-8</td><td class="small">lpar11</td><td class="small">dbvg: 신규 디스크를 VG에 추가</td><td class="mono small">reducevg dbvg hdisk3</td></tr><tr><td class="n">3-9</td><td class="small">lpar11</td><td class="small">dbvg: 미러 생성·동기화</td><td class="mono small">unmirrorvg dbvg hdisk3<br>reducevg dbvg hdisk3</td></tr><tr><td class="n">4-1</td><td class="small">vios2</td><td class="small">VIOS rootvg: 기존 디스크 제거</td><td class="mono small">extendvg -f rootvg hdisk0<br>mirrorios -defer -f hdisk0</td></tr><tr><td class="n">4-2</td><td class="small">lpar10</td><td class="small">rootvg: 기존 디스크 사본 제거</td><td class="mono small">extendvg rootvg hdisk0<br>mirrorvg rootvg hdisk0   # 기존 LUN 매핑이 살아 있을 때만</td></tr><tr><td class="n">4-3</td><td class="small">lpar11</td><td class="small">rootvg: 기존 디스크 사본 제거</td><td class="mono small">extendvg rootvg hdisk0<br>mirrorvg rootvg hdisk0   # 기존 LUN 매핑이 살아 있을 때만</td></tr><tr><td class="n">4-4</td><td class="small">lpar10</td><td class="small">datavg: 기존 디스크 사본 제거</td><td class="mono small">extendvg datavg hdisk1<br>mirrorvg datavg hdisk1   # 기존 LUN 매핑이 살아 있을 때만</td></tr><tr><td class="n">4-5</td><td class="small">lpar11</td><td class="small">dbvg: 기존 디스크 사본 제거</td><td class="mono small">extendvg dbvg hdisk1<br>mirrorvg dbvg hdisk1   # 기존 LUN 매핑이 살아 있을 때만</td></tr><tr><td class="n">4-6</td><td class="small">lpar10</td><td class="small">기존 디스크 장치 제거</td><td class="mono small">cfgmgr   # 스토리지 매핑 해제 전이면 다시 인식</td></tr><tr><td class="n">4-7</td><td class="small">lpar11</td><td class="small">기존 디스크 장치 제거</td><td class="mono small">cfgmgr   # 스토리지 매핑 해제 전이면 다시 인식</td></tr><tr><td class="n">4-8</td><td class="small">vios2</td><td class="small">기존 디스크 장치 제거</td><td class="mono small">cfgdev   # 스토리지 매핑 해제 전이면 다시 인식</td></tr><tr><td class="n">4-9</td><td class="small">vios1</td><td class="small">기존 vSCSI 매핑(VTD)·디스크 제거</td><td class="mono small">mkvdev -vdev &lt;기존 hdisk&gt; -vadapter &lt;vhost&gt; -dev &lt;VTD&gt;   # 매핑 해제 전이면</td></tr><tr><td class="n">4-10</td><td class="small">vios2</td><td class="small">기존 vSCSI 매핑(VTD)·디스크 제거</td><td class="mono small">mkvdev -vdev &lt;기존 hdisk&gt; -vadapter &lt;vhost&gt; -dev &lt;VTD&gt;   # 매핑 해제 전이면</td></tr><tr><td class="n">4-11</td><td class="small">스토리지/SAN</td><td class="small">기존 LUN 매핑 해제</td><td class="mono small">LUN을 지우기 전이면: 같은 LUN을 같은 호스트에 다시 매핑 → cfgmgr (VIOS는 cfgdev) → 위 4단계를 거꾸로 (extendvg/mirrorvg 등)</td></tr></table></div>
+<h2 id="post">사후 점검 체크리스트</h2><div class="card"><div class="check"><input type="checkbox" id="post1"><label for="post1">sanmig 사후 검증 결과가 &quot;완료&quot;다 (모든 VG/LV/FS/NSD/ASM 디스크가 신규 스토리지에 있음)</label></div><div class="check"><input type="checkbox" id="post2"><label for="post2">모든 파일시스템이 이전과 같은 크기로 마운트돼 있다</label></div><div class="check"><input type="checkbox" id="post3"><label for="post3">lspath에 Enabled가 아닌 경로가 없다</label></div><div class="check"><input type="checkbox" id="post4"><label for="post4">errpt에 이관 이후 새 디스크/FC 오류가 없다</label></div><div class="check"><input type="checkbox" id="post5"><label for="post5">업무 담당자가 애플리케이션 정상 동작을 확인했다</label></div><div class="check"><input type="checkbox" id="post6"><label for="post6">기존 LUN 매핑 해제 후 cfgmgr/cfgdev에서 기존 디스크가 다시 생기지 않는다</label></div><div class="check"><input type="checkbox" id="post7"><label for="post7">구성 문서(CMDB·디스크 목록)를 갱신했다</label></div><div class="check"><input type="checkbox" id="post8"><label for="post8">기존 LUN 보존 기간과 삭제 일정을 스토리지 담당자와 합의했다</label></div><div class="check"><input type="checkbox" id="post9"><label for="post9">정비 창에 재부팅 시험을 했고 신규 디스크로 부팅됐다</label></div></div>
+<footer>sanmig 1.0.0 · 2026-12-01 10:00 · 이 보고서의 명령은 수집 결과를 바탕으로 만든 제안입니다. 현장 표준과 벤더 문서로 검토한 뒤 실행하세요.</footer></main><script>
+(function(){
+  var KEY='sanmig:'+(document.body.getAttribute('data-id')||'');
+  function store(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
+  function save(o){try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+  document.querySelectorAll('.copy').forEach(function(b){b.addEventListener('click',function(){
+    var t=b.parentNode.querySelector('pre').innerText;
+    var done=function(){b.textContent='복사됨';setTimeout(function(){b.textContent='복사'},1200)};
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t).then(done,function(){fallback(t);done()})}else{fallback(t);done()}
+  })});
+  function fallback(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(a)}
+  var st=store();
+  document.querySelectorAll('.check input').forEach(function(c){
+    if(st[c.id]){c.checked=true;c.parentNode.classList.add('done')}
+    c.addEventListener('change',function(){var o=store();o[c.id]=c.checked;save(o);c.parentNode.classList.toggle('done',c.checked)})
+  });
+  var hs=document.getElementById('hostsel');
+  if(hs){hs.addEventListener('change',function(){var v=hs.value;
+    document.querySelectorAll('.step').forEach(function(s){s.classList.toggle('hide',!!v&&s.getAttribute('data-host')!==v)});
+    document.querySelectorAll('.phase').forEach(function(p){var n=p.getAttribute('data-phase');var any=[].some.call(document.querySelectorAll('.step[data-phase="'+n+'"]'),function(s){return!s.classList.contains('hide')});p.classList.toggle('hide',!any)});
+  })}
+  var dl=document.getElementById('dlhost');
+  if(dl){dl.addEventListener('click',function(){
+    var v=hs?hs.value:'';var out=['#!/bin/ksh','# sanmig 런북'+(v?' - '+v:''),'# 이 파일은 참고용입니다. 한 번에 실행하지 말고 단계별로 확인하며 복사해 쓰세요.','echo "단계별로 확인하며 실행하세요"; exit 1',''];
+    document.querySelectorAll('.step').forEach(function(s){if(v&&s.getAttribute('data-host')!==v)return;
+      out.push('# ================================================================');
+      out.push('# ['+s.getAttribute('data-no')+'] '+s.getAttribute('data-host')+' ('+s.getAttribute('data-runas')+') '+s.querySelector('.title').innerText);
+      out.push('# ================================================================');
+      s.querySelectorAll('pre.cmd.main').forEach(function(p){out.push(p.innerText)});out.push('')});
+    var b=new Blob([out.join('\n')],{type:'text/plain;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sanmig_runbook'+(v?'_'+v:'')+'.txt';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)
+  })}
+  var ex=document.getElementById('expand');
+  if(ex){ex.addEventListener('click',function(){var open=ex.getAttribute('data-open')!=='1';document.querySelectorAll('main details').forEach(function(d){d.open=open});ex.setAttribute('data-open',open?'1':'0');ex.textContent=open?'모두 접기':'모두 펼치기'})}
+  document.querySelectorAll('[data-tsv]').forEach(function(b){b.addEventListener('click',function(){
+    var rows=[];document.querySelectorAll('#'+b.getAttribute('data-tsv')+' tr').forEach(function(tr){var c=[];tr.querySelectorAll('th,td').forEach(function(td){c.push(td.innerText.replace(/\s+/g,' ').trim())});rows.push(c.join('\t'))});
+    fallback(rows.join('\n'));b.textContent='복사됨 (엑셀에 붙여넣기)';setTimeout(function(){b.textContent='표 복사 (엑셀용)'},1500)})});
+  var vf=document.getElementById('vfilter');
+  if(vf){vf.addEventListener('change',function(){var v=vf.value;document.querySelectorAll('#checks tr[data-st]').forEach(function(r){r.classList.toggle('hide',!!v&&r.getAttribute('data-st')!==v)})})}
+})();</script></body></html>
