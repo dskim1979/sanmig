@@ -544,7 +544,7 @@ caseSlide({
   ],
   check: ['LPAR lspath: 두 경로 모두 Enabled', 'queue_depth = VIOS 백엔드 값', 'lsmap에 신규 VTD만'],
   rollback: ['LPAR: unmirrorvg 신규 → reducevg', 'VIOS: 기존 VTD 지우기 전이면 그대로 유지'],
-  notes: '실제 장비(AIX 7.3 + VIOS 3.1)에서 1GB 시험 VG로 이 순서를 끝까지 해 보았고 데이터 체크섬이 그대로였습니다. 새 가상 디스크 이름은 lscfg 위치 코드 끝의 L8x 번호로 VIOS lsmap의 LUN과 맞춰 찾습니다. LPAR 쪽은 케이스 1, 2와 같습니다. vSCSI 디스크의 기본 queue_depth는 3이라 VIOS 백엔드 값에 맞추고 hcheck_interval을 60으로 둡니다. 기존 VTD와 백엔드 디스크는 LPAR에서 기존 디스크를 지운 뒤에 VIOS에서 지웁니다.',
+  notes: '실제 장비(AIX 7.2 + VIOS 3.1)에서 1GB 시험 VG로 이 순서를 끝까지 해 보았고 데이터 체크섬이 그대로였습니다. 새 가상 디스크 이름은 lscfg 위치 코드 끝의 L8x 번호로 VIOS lsmap의 LUN과 맞춰 찾습니다. LPAR 쪽은 케이스 1, 2와 같습니다. vSCSI 디스크의 기본 queue_depth는 3이라 VIOS 백엔드 값에 맞추고 hcheck_interval을 60으로 둡니다. 기존 VTD와 백엔드 디스크는 LPAR에서 기존 디스크를 지운 뒤에 VIOS에서 지웁니다.',
 });
 caseSlide({
   title: '케이스 11. VIOS 자체 rootvg', mode: 'online',
@@ -671,7 +671,7 @@ pres.addSection({ title: '마무리' });
     ['자동 테스트', '파싱·분석·계획·검증 30개', '통과'],
     ['런북 시뮬레이터', '9개 시나리오를 이관 완료까지 실행', '데이터 손실 없음'],
     ['망가뜨린 런북', '단계 누락·순서 바뀜 16종', '16종 모두 잡음'],
-    ['실제 장비 이관 1', 'AIX 7.3 + VIOS 3.1, 1GB 시험 VG (vSCSI)', '체크섬 일치, 검증 통과'],
+    ['실제 장비 이관 1', 'AIX 7.2 + VIOS 3.1, 1GB 시험 VG (vSCSI)', '체크섬 일치, 검증 통과'],
     ['실제 장비 이관 2', 'GPFS 5.x 4노드, 시험 파일시스템 NSD 교체', '체크섬 일치, 검증 통과'],
     ['실제 장비 이관 3', 'NPIV 직접 연결 Pure LUN, 시험 VG', '체크섬 일치, 검증 통과'],
   ], MX, 1.8, CW, [2.6, 6.2, CW - 8.8], { fontSize: 14, rowH: 0.38 });

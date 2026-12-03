@@ -219,7 +219,7 @@ ksh collect.sh > /tmp/sanmig_$(hostname).txt 2>&1
 | 자동 테스트 30개 | 환경별 파싱·분석·계획·검증, 지저분한 붙여넣기, collect.sh 조회 전용 | 통과 |
 | 런북 시뮬레이터 9개 시나리오 | LVM·rootvg·GPFS·Oracle(raw/ASM)·PowerHA·VIOS·NPIV를 이관 완료까지 한 줄씩 실행 | 통과, 데이터 손실 없음 |
 | 망가뜨린 런북 16종 | 단계 누락·순서 바뀜 등을 시뮬레이터와 사후 검증이 잡는지 | 16종 모두 잡음 |
-| 실제 장비 수집 | AIX 7.3 LPAR, VIOS 3.1 (Pure, vSCSI·NPIV, GPFS 5.x 4노드 중 1노드) | 파서·분석 보정 완료 |
+| 실제 장비 수집 | AIX 7.2 TL5 LPAR, VIOS 3.1.2 (Pure, vSCSI·NPIV, GPFS 5.x 4노드 중 1노드) | 파서·분석 보정 완료 |
 | 실제 장비 이관 1 | 1GB 시험 VG를 VIOS vSCSI로 신규 LUN에 옮김 (매핑 → 재수집 → 미러 → 기존 제거 → 정리 → 사후 검증) | 데이터 체크섬 일치, 검증 통과 |
 | 실제 장비 이관 3 | NPIV 직접 연결 Pure LUN(100GB) 2개로 시험 VG를 옮김 (PVID → extendvg/mirrorvg → unmirrorvg/reducevg → 사후 검증 → rmdev) | 데이터 체크섬 일치, 검증 통과 |
 | 실제 장비 이관 2 | GPFS 5.x 4노드 클러스터에서 시험 파일시스템의 NSD를 신규 LUN으로 교체 (mmcrnsd → mmadddisk → empty·restripe → mmdeldisk·mmdelnsd → 정리 → 사후 검증) | 데이터 체크섬 일치, 검증 통과 |
@@ -275,7 +275,7 @@ npm run fixtures
 
 시뮬레이터는 명령의 의미를 흉내 낼 뿐 실제 AIX는 아닙니다. 실제 서버에서는 반드시 시험용 LUN으로 한 번 더 확인하세요.
 
-실제 장비 시험(AIX 7.3 LPAR + VIOS 3.1, Pure 1GB 시험 LUN 2개): 시험 VG를 VIOS vSCSI로 만든 뒤 생성된 런북대로 매핑(mkvdev) → 재수집 → extendvg/mirrorvg → unmirrorvg/reducevg → rmdev/rmvdev → 사후 검증까지 진행했고, 파일 체크섬이 그대로였습니다. 이때 찾은 사후 검증의 vSCSI 경로 수 오판정은 고쳤고, 같은 상황을 `site:ready-tvg` 시뮬레이션으로 넣어 두었습니다.
+실제 장비 시험(AIX 7.2 TL5 LPAR + VIOS 3.1.2, Pure 1GB 시험 LUN 2개): 시험 VG를 VIOS vSCSI로 만든 뒤 생성된 런북대로 매핑(mkvdev) → 재수집 → extendvg/mirrorvg → unmirrorvg/reducevg → rmdev/rmvdev → 사후 검증까지 진행했고, 파일 체크섬이 그대로였습니다. 이때 찾은 사후 검증의 vSCSI 경로 수 오판정은 고쳤고, 같은 상황을 `site:ready-tvg` 시뮬레이션으로 넣어 두었습니다.
 
 GPFS 시험(같은 LUN 2개, GPFS 5.x 4노드 개발 클러스터): 이 노드에서만 마운트하는 시험 파일시스템을 만들고 런북대로 NSD를 교체했습니다. 데이터는 그대로였고, 다음 두 가지를 반영했습니다.
 - pool에 넣을 수 있는 디스크 크기는 mmcrfs 때 정해집니다(`mmdf` 첫 줄 "Maximum disk size allowed"). sanmig는 이 값을 읽어 LUN 요청서에 "신규 LUN 최대 N GB"로 적고, 신규 LUN이 더 크면 위험(높음)으로 알립니다. 시뮬레이터도 이 경우 mmadddisk를 거부합니다 (`site:ready-maxdisk`).
