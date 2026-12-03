@@ -1047,6 +1047,8 @@ Write quorum value:     2
 #@sanmig cmd: mmdf gpfs01
 disk                disk size  failure holds    holds           free in KB          free in KB
 name                    in KB    group metadata data        in full blocks        in fragments
+---------------
+Disks in storage pool: system (Maximum disk size allowed is 2000 GB)
 gpfs01_n01           524288000        1 yes      yes        209715200 ( 40%)         1024 ( 0%)
 gpfs01_n02           524288000        1 yes      yes        209715200 ( 40%)         1024 ( 0%)
 gpfs01_n03           524288000        2 yes      yes        209715200 ( 40%)         1024 ( 0%)
@@ -1065,6 +1067,8 @@ Write quorum value:     2
 #@sanmig cmd: mmdf gpfs02
 disk                disk size  failure holds    holds           free in KB          free in KB
 name                    in KB    group metadata data        in full blocks        in fragments
+---------------
+Disks in storage pool: system (Maximum disk size allowed is 4096 GB)
 gpfs02_n01          1073741824        1 yes      yes        429496730 ( 40%)         1024 ( 0%)
 gpfs02_n02          1073741824        2 yes      yes        429496730 ( 40%)         1024 ( 0%)
 #@sanmig end rc=0
@@ -2171,6 +2175,8 @@ Write quorum value:     2
 #@sanmig cmd: mmdf gpfs01
 disk                disk size  failure holds    holds           free in KB          free in KB
 name                    in KB    group metadata data        in full blocks        in fragments
+---------------
+Disks in storage pool: system (Maximum disk size allowed is 2000 GB)
 gpfs01_n01           524288000        1 yes      yes        209715200 ( 40%)         1024 ( 0%)
 gpfs01_n02           524288000        1 yes      yes        209715200 ( 40%)         1024 ( 0%)
 gpfs01_n03           524288000        2 yes      yes        209715200 ( 40%)         1024 ( 0%)
@@ -2189,6 +2195,8 @@ Write quorum value:     2
 #@sanmig cmd: mmdf gpfs02
 disk                disk size  failure holds    holds           free in KB          free in KB
 name                    in KB    group metadata data        in full blocks        in fragments
+---------------
+Disks in storage pool: system (Maximum disk size allowed is 4096 GB)
 gpfs02_n01          1073741824        1 yes      yes        429496730 ( 40%)         1024 ( 0%)
 gpfs02_n02          1073741824        2 yes      yes        429496730 ( 40%)         1024 ( 0%)
 #@sanmig end rc=0

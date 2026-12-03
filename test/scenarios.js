@@ -300,10 +300,12 @@ function vios(stage) {
 // free NSD, a 4-node GPFS cluster of which only this node is collected, VIOS with empty vhosts,
 // uncollected vSCSI clients, a dead disk (all paths failed) and an unused disk that has a PVID.
 // stage: 'ready' (both VIOS collected) | 'ready-1vios' (only viosA collected, like the real test)
+//      | 'ready-maxdisk' (new GPFS LUNs bigger than the pool's max disk size → mmadddisk must fail)
 //      | 'ready-tvg' (ready + a 1 GB test VG served by viosA only — single path before and after, like the real-host run)
 function site(stage) {
   const one = stage === 'ready-1vios';
   const tvg = stage === 'ready-tvg';
+  const bigNew = stage === 'ready-maxdisk'; // new gdata LUNs (1 TB) larger than the pool's max disk size (600 GB)
   const pure = (s) => ident('pure', s).uid;
   const out = [];
   const OLD = { root: 0xB001, app1: 0xB002, app2: 0xB003, batch: 0xB004, log1: 0xB005, log2: 0xB006, sdata: 0xB007, fbak: 0xB008, nsd1: 0xB011, nsd2: 0xB012, tb1: 0xB021, tb2: 0xB022, tb3: 0xB023, pnsd: 0xB031, other3: 0xB041, other4: 0xB042 };
@@ -353,7 +355,7 @@ function site(stage) {
   });
   // new LUNs, already presented (same model, no PVID)
   let k = 15;
-  for (const x of names.filter((n) => n !== 'pnsd')) disks.push(mkDisk({ name: 'hdisk' + k++, fam: 'pure', seed: 0xC100 + k, size: sz[x] }));
+  for (const x of names.filter((n) => n !== 'pnsd')) disks.push(mkDisk({ name: 'hdisk' + k++, fam: 'pure', seed: 0xC100 + k, size: bigNew && /^nsd/.test(x) ? 1048576 : sz[x] }));
   if (tvg) disks.push(mkDisk({ name: 'hdisk28', fam: 'vscsi', backUid: pure(0xB051), size: 1024, pvid: '00f1e2d30000a051', lunHex: '8200000000000000', paths: ['vscsi0'] }));
   const nodes = [{ name: 'oms01', ip: '192.0.2.19' }, { name: 'ftp01', ip: '192.0.2.21' }, { name: 'etcdev', ip: '192.0.2.16' }, { name: 'krx01', ip: '192.0.2.22' }];
   const nsds = Object.entries(nsdName).map(([key, nm]) => ({ name: nm, fs: /^nsd/.test(key) ? 'gdata' : null, servers: null, vol: '0A0A01AB00C0FF' + (0xA2 + names.indexOf(key)).toString(16).toUpperCase(), dev: { etcdev: dev[key] } }));
@@ -372,7 +374,7 @@ function site(stage) {
       { name: 'file_backupvg', pp: 512, pvs: [dev.fbak], lvs: [{ name: 'fbaklv', type: 'jfs2', lps: 900, mount: '/fbackup', pvs: [dev.fbak] }] },
     ].concat(tvg ? [{ name: 'tvg', pp: 16, pvs: ['hdisk28'], lvs: [{ name: 'fslv00', type: 'jfs2', lps: 16, mount: '/tvgtest', pvs: ['hdisk28'] }] }] : []),
     gpfs: { cluster: 'GPFS.SITE', id: '10000000000000000001', nodes, nsds, tb: ['TIE_NSD001', 'TIE_NSD002', 'TIE_NSD003'],
-      fss: [{ name: 'gdata', mount: '/gdata', gb: 1000, m: 1, r: 1, disks: [{ name: 'NSD001', fg: -1, desc: true, kb: 512000 * 1024 }, { name: 'NSD002', fg: -1, desc: true, kb: 512000 * 1024 }] }] },
+      fss: [{ name: 'gdata', mount: '/gdata', gb: 1000, m: 1, r: 1, maxDiskGB: 600, disks: [{ name: 'NSD001', fg: -1, desc: true, kb: 512000 * 1024 }, { name: 'NSD002', fg: -1, desc: true, kb: 512000 * 1024 }] }] },
     errpt: ['DE3B8540   1128103026 P H hdisk0         PATH HAS FAILED', 'A6DF45AA   1128091026 I O RMCdaemon      The daemon is started.'],
   }));
   // rootvg disk: one path per VIOS; the viosB path is failed in the 1-VIOS variant like on the real host

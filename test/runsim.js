@@ -117,7 +117,8 @@ class World {
         this.gpfs.nsds.set(n.name, { name: n.name, uid, servers: n.servers || null, vol: n.vol, fs: n.fs || null });
       }
       for (const f of c.fss) {
-        const fs = { name: f.name, mount: f.mount, gb: f.gb, m: f.m || 1, r: f.r || 1, disks: [] };
+        // the pool's maximum disk size is fixed when the file system is created (same default as aixsim's mmdf)
+        const fs = { name: f.name, mount: f.mount, gb: f.gb, m: f.m || 1, r: f.r || 1, disks: [], maxDiskGB: f.maxDiskGB || 4 * Math.ceil(Math.max(...f.disks.map((d) => d.kb)) / 1048576) };
         for (const d of f.disks) fs.disks.push({ name: d.name, fg: d.fg, desc: !!d.desc, kb: d.kb, used: Math.round(d.kb * 0.6), status: 'ready', avail: 'up' });
         this.gpfs.fss.set(f.name, fs);
       }
@@ -244,7 +245,7 @@ class World {
       sp.gpfs = {
         cluster: g.cluster, id: g.id, nodes: g.nodes, tb: g.tb,
         nsds: [...g.nsds.values()].map((n) => ({ name: n.name, fs: n.fs, servers: n.servers, vol: n.vol, dev: Object.fromEntries(g.nodes.map((x) => { const hh = this.hosts.get(x.name); const dk = hh && this.diskByUid(hh, n.uid); return [x.name, dk ? dk.name : '-']; })) })),
-        fss: [...g.fss.values()].map((f) => ({ name: f.name, mount: f.mount, gb: f.gb, m: f.m, r: f.r, disks: f.disks.map((d) => ({ name: d.name, fg: d.fg, desc: d.desc, kb: d.kb, status: d.status, avail: d.avail })) })),
+        fss: [...g.fss.values()].map((f) => ({ name: f.name, mount: f.mount, gb: f.gb, m: f.m, r: f.r, maxDiskGB: f.maxDiskGB, disks: f.disks.map((d) => ({ name: d.name, fg: d.fg, desc: d.desc, kb: d.kb, status: d.status, avail: d.avail })) })),
       };
     }
     if (this.ha && this.ha.nodes.includes(h.name)) {
@@ -780,6 +781,7 @@ function mmadddisk(W, h, a) {
     if (n.fs) return W.err(`mmadddisk: NSD ${s.nsd}는 이미 ${n.fs}에 있음`);
     if (g.tb.includes(s.nsd)) W.warn(`mmadddisk: tiebreaker NSD ${s.nsd}를 파일시스템에 넣음`);
     const sz = W.luns.get(n.uid).size * 1024;
+    if (f.maxDiskGB && sz > f.maxDiskGB * 1048576) return W.err(`mmadddisk: ${s.nsd} (${Math.round(sz / 1048576)} GB)가 pool 최대 디스크 크기 ${f.maxDiskGB} GB보다 큼 (6027-1938)`);
     n.fs = f.name;
     f.disks.push({ name: s.nsd, fg: +(s.failureGroup || -1), desc: false, kb: sz, used: 0, status: 'ready', avail: 'up' });
   }

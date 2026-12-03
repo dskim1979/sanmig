@@ -478,6 +478,15 @@
         nsd.fs = fsn;
       }
     }
+    // mmdf: "Disks in storage pool: system (Maximum disk size allowed is 830 GB)" — fixed at mmcrfs time
+    const UNIT = { KB: 1 / 1024, MB: 1, GB: 1024, TB: 1024 * 1024, PB: 1024 * 1024 * 1024 };
+    for (const fsn of args(raw, 'mmdf')) {
+      const fs = (g.fss[fsn] = g.fss[fsn] || { name: fsn, disks: [] });
+      for (const l of lines(sec(raw, 'mmdf', fsn))) {
+        const m = /Disks in storage pool:\s*(\S+)\s*\(Maximum disk size allowed is\s*([\d.]+)\s*([KMGTP]B)\)/i.exec(l);
+        if (m) (fs.maxDiskMB = fs.maxDiskMB || {})[m[1]] = Math.round(parseFloat(m[2]) * UNIT[m[3].toUpperCase()]);
+      }
+    }
     for (const fs of Object.values(g.fss)) {
       if (!fs.disks.length && fs.diskNames) fs.disks = fs.diskNames.map((n) => ({ name: n, fg: null, meta: true, data: true, pool: 'system' }));
       for (const d of fs.disks) if (g.nsds[d.name]) g.nsds[d.name].fs = fs.name;

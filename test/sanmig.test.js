@@ -386,3 +386,20 @@ test('plan: unmap list names exact serials and keeps LUNs of uncollected VIOS cl
   const app = P.A.units.find((u) => u.title.startsWith('appvg'));
   assert.ok(app.items.every((it) => it.pair && !it.pair.placeholder));
 });
+
+test('GPFS: pool max disk size from mmdf limits the new LUN (real-cluster finding)', () => {
+  const runsim = require('./runsim');
+  const P = S.plan(S.analyze(S.parse(sc.site('ready-maxdisk'))));
+  const r = P.risks.find((x) => /최대 디스크 크기/.test(x.text));
+  assert.ok(r && r.level === 'high', 'high risk for a new LUN above the pool limit');
+  const req = P.lunReq.filter((x) => /GPFS gdata/.test(x.purpose));
+  assert.ok(req.length && req.every((x) => x.maxSize === 600 * 1024 && /최대 600 GB/.test(x.purpose)));
+  const empty = P.steps.find((x) => /gdata: 기존 NSD 비우기/.test(x.title));
+  assert.ok(empty.cmds.some((c) => /6027-000/.test(c)), 'runbook explains the replication warning');
+  // the simulator refuses mmadddisk like GPFS does, so the risk is real
+  const sim = runsim.run(sc.specs('site', 'ready-maxdisk'), { newFam: 'pure' });
+  assert.ok(sim.issues.some((i) => i.level === 'error' && /pool 최대 디스크 크기/.test(i.msg)));
+  // a normal-size plan has no such risk
+  const P0 = S.plan(S.analyze(S.parse(sc.site('ready'))));
+  assert.ok(!P0.risks.some((x) => /최대 디스크 크기/.test(x.text)));
+});

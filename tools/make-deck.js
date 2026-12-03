@@ -360,16 +360,16 @@ caseSlide({
     'EOF',
     'mmcrnsd -F /tmp/gpfs01_nsd.stanza -v yes',
     'mmadddisk gpfs01 -F /tmp/gpfs01_nsd.stanza -v yes',
-    'mmchdisk gpfs01 empty -d "nsd01;nsd02"',
+    'mmchdisk gpfs01 empty -d "nsd01;nsd02"   # 6027-000 경고: 복제 1이면 무시',
     'mmrestripefs gpfs01 -r -N gpfsn1,gpfsn2',
     'mmdf gpfs01                   # 기존 NSD 사용량 → 0',
     '# 4단계',
     'mmdeldisk gpfs01 "nsd01;nsd02" -N gpfsn1,gpfsn2',
     'mmdelnsd "nsd01;nsd02"',
   ],
-  check: ['모든 노드에서 신규 LUN 인식, no_reserve', 'usage, failureGroup, pool은 기존 NSD와 같게', 'mmlsdisk -L에서 desc가 신규 NSD에'],
+  check: ['모든 노드에서 신규 LUN 인식, no_reserve', '신규 LUN ≤ pool 최대 디스크 크기 (mmdf)', 'usage, failureGroup, pool은 기존 NSD와 같게', 'mmlsdisk -L에서 desc가 신규 NSD에'],
   rollback: ['비우기 중: mmchdisk gpfs01 resume -d "nsd01;nsd02" → 신규 NSD mmdeldisk', 'mmdeldisk 후: 백업에서 복구'],
-  notes: 'NSD 스탠자는 기존 NSD의 서버 목록, 용도, failure group, pool을 그대로 복사합니다. mmchdisk empty로 기존 디스크에 새 블록이 쓰이지 않게 한 뒤 mmrestripefs -r로 옮깁니다. 복제(m2/r2)가 있으면 failure group을 기존과 같게 맞춰야 복제가 유지됩니다. 끝나고 균형이 필요하면 mmrestripefs -b를 선택으로 돌립니다.',
+  notes: 'NSD 스탠자는 기존 NSD의 서버 목록, 용도, failure group, pool을 그대로 복사합니다. mmchdisk empty로 기존 디스크에 새 블록이 쓰이지 않게 한 뒤 mmrestripefs -r로 옮깁니다. 복제(m2/r2)가 있으면 failure group을 기존과 같게 맞춰야 복제가 유지됩니다. 끝나고 균형이 필요하면 mmrestripefs -b를 선택으로 돌립니다. 실제 클러스터(GPFS 5.x, 4노드)에서 시험 파일시스템으로 이 순서를 끝까지 해 보았고 데이터가 그대로였습니다. pool에 넣을 수 있는 디스크 크기는 mmcrfs 때 정해지므로(mmdf 첫 줄 "Maximum disk size allowed") 신규 LUN을 크게 받으면 mmadddisk가 실패합니다. 기본 복제가 1이면 비우기 때 나오는 6027-000 경고는 무시해도 됩니다.',
 });
 caseSlide({
   title: '케이스 4. GPFS tiebreaker 디스크', mode: 'ccr',
@@ -664,18 +664,19 @@ pres.addSection({ title: '마무리' });
   ], MX, 1.8, CW, [1.2, 5.3, CW - 6.5], { fontSize: 14, rowH: 0.52 });
 }
 {
-  const s = content('마무리', '검증 이력과 운영 적용 조건', '실제 장비에서는 vSCSI VG 이관까지 확인했습니다. 다른 케이스는 운영 전에 개발 서버에서 한 번씩 해 봅니다',
-    '어디까지 확인했는지 정리한 표입니다. 시뮬레이터는 모든 케이스를 이관 완료까지 돌렸고, 실제 장비에서는 VIOS vSCSI로 붙은 시험 VG 하나를 런북대로 옮겼습니다. 실제 장비로 안 해 본 케이스는 운영 적용 전에 개발 서버의 시험 LUN으로 먼저 해 보고, 관련 서버(VIOS 2대, GPFS 모든 노드, PowerHA 모든 노드)를 빠짐없이 수집해야 합니다.');
+  const s = content('마무리', '검증 이력과 운영 적용 조건', '실제 장비에서 vSCSI VG와 GPFS NSD 교체를 확인했습니다. 나머지는 개발 서버에서 먼저 해 봅니다',
+    '어디까지 확인했는지 정리한 표입니다. 시뮬레이터는 모든 케이스를 이관 완료까지 돌렸고, 실제 장비에서는 VIOS vSCSI로 붙은 시험 VG 하나와 GPFS 시험 파일시스템의 NSD를 런북대로 옮겼습니다. 실제 장비로 안 해 본 케이스는 운영 적용 전에 개발 서버의 시험 LUN으로 먼저 해 보고, 관련 서버(VIOS 2대, GPFS 모든 노드, PowerHA 모든 노드)를 빠짐없이 수집해야 합니다.');
   table(s, [
     ['검증', '범위', '결과'],
-    ['자동 테스트', '파싱·분석·계획·검증 28개', '통과'],
+    ['자동 테스트', '파싱·분석·계획·검증 29개', '통과'],
     ['런북 시뮬레이터', '9개 시나리오를 이관 완료까지 실행', '데이터 손실 없음'],
     ['망가뜨린 런북', '단계 누락·순서 바뀜 16종', '16종 모두 잡음'],
-    ['실제 장비 이관', 'AIX 7.3 + VIOS 3.1, 1GB 시험 VG (vSCSI)', '체크섬 일치, 검증 통과'],
-  ], MX, 1.8, CW, [2.6, 6.2, CW - 8.8], { fontSize: 14, rowH: 0.46 });
+    ['실제 장비 이관 1', 'AIX 7.3 + VIOS 3.1, 1GB 시험 VG (vSCSI)', '체크섬 일치, 검증 통과'],
+    ['실제 장비 이관 2', 'GPFS 5.x 4노드, 시험 파일시스템 NSD 교체', '체크섬 일치, 검증 통과'],
+  ], MX, 1.8, CW, [2.6, 6.2, CW - 8.8], { fontSize: 14, rowH: 0.42 });
   const cw = (CW - 0.3) / 2, y = 4.45, h = 2.4;
-  card(s, '실제 시험에서 찾아 고친 것', ['사후 검증 vSCSI 경로 수를 VG별로 비교 (오판정 수정)', 'chvg -Qy는 AIX 7.x에서 즉시 적용', '미수집 LPAR의 LUN은 매핑 해제 목록에서 제외'], MX, y, cw, h, 'check');
-  card(s, '실제 장비로 아직 안 해 본 것', ['rootvg 재부팅, GPFS NSD·tiebreaker', 'Oracle raw/ASM, PowerHA, NPIV', 'VIOS 2대 동시 매핑, 스토리지 매핑 해제'], MX + cw + 0.3, y, cw, h, 'warn');
+  card(s, '실제 시험에서 찾아 고친 것', ['vSCSI 경로 수를 VG별로 비교 (오판정 수정)', 'GPFS pool 최대 디스크 크기 확인 추가', 'GPFS 복제 경고(6027-000) 설명 추가', 'chvg -Qy는 AIX 7.x에서 즉시 적용'], MX, y, cw, h, 'check');
+  card(s, '실제 장비로 아직 안 해 본 것', ['rootvg 재부팅, GPFS tiebreaker 교체', 'Oracle raw/ASM, PowerHA, NPIV', 'VIOS 2대 동시 매핑, 스토리지 매핑 해제'], MX + cw + 0.3, y, cw, h, 'warn');
 }
 slideNo++;
 {

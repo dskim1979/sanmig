@@ -360,7 +360,7 @@ function gpfsOut(h, run) {
     f.disks.forEach((d, i) => rows.push(`${pad(d.name, 12)} nsd         512 ${lpad(d.fg, 11)} ${pad(d.meta === false ? 'no' : 'yes', 8)} ${pad(d.data === false ? 'no' : 'yes', 5)} ${pad(d.status || 'ready', 13)} ${pad(d.avail || 'up', 12)} ${lpad(i + 1, 7)} ${pad(d.pool || 'system', 12)} ${d.desc ? 'desc' : ''}`.trimEnd()));
     rows.push('Number of quorum disks: 3', 'Read quorum value:      2', 'Write quorum value:     2');
     run(`mmlsdisk ${f.name} -L`, rows.join('\n'));
-    run(`mmdf ${f.name}`, 'disk                disk size  failure holds    holds           free in KB          free in KB\nname                    in KB    group metadata data        in full blocks        in fragments\n' + f.disks.map((d) => `${pad(d.name, 15)} ${lpad(d.kb, 14)} ${lpad(d.fg, 8)} yes      yes   ${lpad(Math.round(d.kb * 0.4), 14)} ( 40%) ${lpad(1024, 12)} ( 0%)`).join('\n'));
+    run(`mmdf ${f.name}`, 'disk                disk size  failure holds    holds           free in KB          free in KB\nname                    in KB    group metadata data        in full blocks        in fragments\n---------------\nDisks in storage pool: system (Maximum disk size allowed is ' + (f.maxDiskGB || 4 * Math.ceil(Math.max(...f.disks.map((d) => d.kb)) / 1048576)) + ' GB)\n' + f.disks.map((d) => `${pad(d.name, 15)} ${lpad(d.kb, 14)} ${lpad(d.fg, 8)} yes      yes   ${lpad(Math.round(d.kb * 0.4), 14)} ( 40%) ${lpad(1024, 12)} ( 0%)`).join('\n'));
   }
   run('mmlsmount all -L', g.fss.map((f) => `\nFile system ${f.name} is mounted on ${g.nodes.length} nodes:\n` + g.nodes.map((n) => `  ${pad(n.ip, 15)} ${n.name}`).join('\n')).join('\n'));
 }

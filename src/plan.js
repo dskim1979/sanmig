@@ -377,7 +377,7 @@
           verify: [`mmlsdisk ${fs.name} -L: 신규 NSD ready/up`], rollback: [`mmdeldisk ${fs.name} "${u.items.map((it) => it.newNsd).join(';')}"`] });
         P.add({ phase: 3, host: hn, runAs: 'root', unit: u.id, title: `${fs.name}: 기존 NSD 비우기 (데이터 이동)`,
           why: `기존 NSD를 empty 상태로 바꿔 새 데이터가 쌓이지 않게 하고, mmrestripefs -r로 데이터를 신규 NSD로 옮깁니다. 중단돼도 다시 실행하면 이어서 진행합니다. 데이터 이동량은 최대 ${S.fmtMB(sizeMB)}, 참고 시간 ${est(sizeMB, 300)}. I/O 부하가 생기니 -N으로 작업 노드를 정하세요.`,
-          cmds: [`mmchdisk ${fs.name} empty -d ${q(oldList)}`, `nohup mmrestripefs ${fs.name} -r -N ${nodes} > /tmp/sanmig_restripe_${fs.name}.log 2>&1 &`, `mmlsdisk ${fs.name} -L`, `mmdf ${fs.name}   # 기존 NSD의 사용량이 0에 가까워지는지 확인`],
+          cmds: [`mmchdisk ${fs.name} empty -d ${q(oldList)}`, `nohup mmrestripefs ${fs.name} -r -N ${nodes} > /tmp/sanmig_restripe_${fs.name}.log 2>&1 &`, `mmlsdisk ${fs.name} -L`, `mmdf ${fs.name}   # 기존 NSD의 사용량이 0에 가까워지는지 확인`].concat(repNote(fs)),
           verify: [`mmdf ${fs.name}: 기존 NSD free = 거의 전체`, `mmlsdisk ${fs.name} -L: 기존 NSD 상태 emptied`],
           rollback: [`mmchdisk ${fs.name} start -d ${q(oldList)}   # 또는 resume; 기존 NSD를 다시 쓰게 함`] });
         return;
@@ -666,6 +666,12 @@
     }
     return out;
   }
+  // mmchdisk empty / mmrestripefs print 6027-000 "reduces the number of failure groups to 1, below ... replication: 2"
+  // whenever the max replicas (-M/-R) is 2 and all NSDs share one failure group. Harmless at -m 1 -r 1 (seen on a real cluster).
+  function repNote(fs) {
+    if ((fs.metaRep || 1) >= 2 || (fs.dataRep || 1) >= 2) return [`# 주의: ${fs.name}는 복제 ${fs.metaRep || 1}/${fs.dataRep || 1}. "6027-000 ... failure groups to 1" 경고가 나오면 중단하고 신규 NSD의 failure group을 확인하세요`];
+    return [`# "6027-000 Attention: ... failure groups to 1 ... replication: 2" 경고는 복제 1(-m 1 -r 1)이라 무시해도 됩니다`];
+  }
   function lunRequest(P) {
     const A = P.A;
     const wwpn = (hn) => Object.values(A.by[hn].adapters).filter((a) => /^fcs/.test(a.name) && a.wwpn).map((a) => a.wwpn + (a.virtual ? ' (NPIV)' : ''));
@@ -684,7 +690,11 @@
           newSerial: it.pair && it.pair.lun ? it.pair.lun.serial || it.pair.lun.label : null,
           newNames: it.pair && it.pair.lun ? Object.entries(it.pair.names).map(([h, d]) => h + ':' + d).concat((it.pair.vmap || []).map((v) => v.vios + ':' + v.disk)).join(', ') : '',
           newRealSize: it.pair && it.pair.lun ? it.pair.lun.sizeMB : null,
+          // GPFS: a pool only accepts disks up to the size fixed when the file system was created
+          maxSize: u.kind === 'gpfs-fs' && u.gpfs.fs.maxDiskMB ? u.gpfs.fs.maxDiskMB[it.role.pool || 'system'] || null : null,
         });
+        const r = P.lunReq[P.lunReq.length - 1];
+        if (r.maxSize) r.purpose += ` · 신규 LUN 최대 ${S.fmtMB(r.maxSize)} (GPFS pool 한도)`;
       }
     }
   }
@@ -745,6 +755,11 @@
     for (const u of A.units) {
       const where = u.title;
       if (u.placeholders) R('mid', where, '신규 LUN이 아직 보이지 않아 명령에 <NEW:...> 자리표시자가 있습니다.', '신규 LUN 매핑·cfgmgr 후 collect.sh를 다시 돌려 sanmig에 넣으면 실제 이름으로 바뀝니다.');
+      if (u.kind === 'gpfs-fs' && u.gpfs.fs.maxDiskMB) for (const it of u.items) {
+        const max = u.gpfs.fs.maxDiskMB[it.role.pool || 'system'];
+        const sz = it.pair && it.pair.lun ? it.pair.lun.sizeMB : null;
+        if (max && sz && sz > max) R('high', where, `${it.label}: 신규 LUN(${S.fmtMB(sz)})이 pool ${it.role.pool || 'system'}의 최대 디스크 크기(${S.fmtMB(max)})보다 큼 — mmadddisk가 실패합니다`, `신규 LUN을 ${S.fmtMB(max)} 이하로 다시 받으세요. 최대 디스크 크기는 mmcrfs 때 정해져 바꿀 수 없습니다 (mmdf ${u.gpfs.fs.name} 첫 줄 참고).`);
+      }
       for (const it of u.items) if (it.pair && it.pair.lun && it.lun.sizeMB && it.pair.lun.sizeMB > it.lun.sizeMB) R('low', where, `${it.label}: 신규 LUN(${S.fmtMB(it.pair.lun.sizeMB)})이 기존(${S.fmtMB(it.lun.sizeMB)})보다 큼`, '문제는 없지만 VG 한도(아래 항목)와 용량 계획을 확인하세요.');
       if (u.vg) {
         const v = u.vg;
