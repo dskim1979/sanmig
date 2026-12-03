@@ -214,6 +214,8 @@ ksh collect.sh > /tmp/sanmig_$(hostname).txt 2>&1
 
 ## 검증 범위 (운영 적용 전에 읽기)
 
+자세한 시험 내용, 고친 문제, 나중에 할 시험은 [docs/verification.md](docs/verification.md)에 정리했습니다.
+
 | 검증 | 범위 | 결과 |
 |---|---|---|
 | 자동 테스트 30개 | 환경별 파싱·분석·계획·검증, 지저분한 붙여넣기, collect.sh 조회 전용 | 통과 |
