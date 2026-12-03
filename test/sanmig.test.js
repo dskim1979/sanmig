@@ -403,3 +403,13 @@ test('GPFS: pool max disk size from mmdf limits the new LUN (real-cluster findin
   const P0 = S.plan(S.analyze(S.parse(sc.site('ready'))));
   assert.ok(!P0.risks.some((x) => /최대 디스크 크기/.test(x.text)));
 });
+
+test('analyze: warns when only some new LUNs are visible and auto pairs are a guess (real-host finding)', () => {
+  const A = S.analyze(S.parse(sc.site('ready-partial')));
+  const w = A.warnings.find((x) => /임의로 짝지었습니다/.test(x));
+  assert.ok(w, 'guess warning');
+  assert.match(w, /etcdev:hdisk2\(appvg\) → hdisk15/);
+  // a manual pair for that LUN removes the guess
+  const M = S.analyze(S.parse(sc.site('ready-partial')), { pairs: 'etcdev:hdisk2=hdisk15' });
+  assert.ok(!M.warnings.some((x) => /hdisk2\(appvg\)/.test(x) && /임의/.test(x)));
+});

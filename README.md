@@ -216,14 +216,15 @@ ksh collect.sh > /tmp/sanmig_$(hostname).txt 2>&1
 
 | 검증 | 범위 | 결과 |
 |---|---|---|
-| 자동 테스트 29개 | 환경별 파싱·분석·계획·검증, 지저분한 붙여넣기, collect.sh 조회 전용 | 통과 |
+| 자동 테스트 30개 | 환경별 파싱·분석·계획·검증, 지저분한 붙여넣기, collect.sh 조회 전용 | 통과 |
 | 런북 시뮬레이터 9개 시나리오 | LVM·rootvg·GPFS·Oracle(raw/ASM)·PowerHA·VIOS·NPIV를 이관 완료까지 한 줄씩 실행 | 통과, 데이터 손실 없음 |
 | 망가뜨린 런북 16종 | 단계 누락·순서 바뀜 등을 시뮬레이터와 사후 검증이 잡는지 | 16종 모두 잡음 |
 | 실제 장비 수집 | AIX 7.3 LPAR, VIOS 3.1 (Pure, vSCSI·NPIV, GPFS 5.x 4노드 중 1노드) | 파서·분석 보정 완료 |
 | 실제 장비 이관 1 | 1GB 시험 VG를 VIOS vSCSI로 신규 LUN에 옮김 (매핑 → 재수집 → 미러 → 기존 제거 → 정리 → 사후 검증) | 데이터 체크섬 일치, 검증 통과 |
+| 실제 장비 이관 3 | NPIV 직접 연결 Pure LUN(100GB) 2개로 시험 VG를 옮김 (PVID → extendvg/mirrorvg → unmirrorvg/reducevg → 사후 검증 → rmdev) | 데이터 체크섬 일치, 검증 통과 |
 | 실제 장비 이관 2 | GPFS 5.x 4노드 클러스터에서 시험 파일시스템의 NSD를 신규 LUN으로 교체 (mmcrnsd → mmadddisk → empty·restripe → mmdeldisk·mmdelnsd → 정리 → 사후 검증) | 데이터 체크섬 일치, 검증 통과 |
 
-**실제 장비로 아직 해 보지 않은 것:** rootvg 이관과 재부팅, GPFS tiebreaker 교체, Oracle raw/ASM, PowerHA, NPIV LPAR의 신규 LUN 인식,
+**실제 장비로 아직 해 보지 않은 것:** rootvg 이관과 재부팅, GPFS tiebreaker 교체, Oracle raw/ASM, PowerHA,
 SDDPCM 전환, VIOS 자체 rootvg, VIOS 2대 동시 매핑, 스토리지 매핑 해제. 이 부분은 시뮬레이터로만 확인했습니다.
 엑셀판(.xlsm)도 실제 Excel에서는 아직 열어 보지 않았습니다.
 
@@ -279,6 +280,8 @@ npm run fixtures
 GPFS 시험(같은 LUN 2개, GPFS 5.x 4노드 개발 클러스터): 이 노드에서만 마운트하는 시험 파일시스템을 만들고 런북대로 NSD를 교체했습니다. 데이터는 그대로였고, 다음 두 가지를 반영했습니다.
 - pool에 넣을 수 있는 디스크 크기는 mmcrfs 때 정해집니다(`mmdf` 첫 줄 "Maximum disk size allowed"). sanmig는 이 값을 읽어 LUN 요청서에 "신규 LUN 최대 N GB"로 적고, 신규 LUN이 더 크면 위험(높음)으로 알립니다. 시뮬레이터도 이 경우 mmadddisk를 거부합니다 (`site:ready-maxdisk`).
 - 기본 복제가 1인 파일시스템은 비우기 때 `6027-000 ... failure groups to 1 ... replication: 2` 경고가 나옵니다. 무시해도 되는 경고라고 런북에 적었습니다. 복제가 2이면 반대로 중단하라고 적습니다.
+
+NPIV 시험(스토리지에서 새로 할당한 Pure 100GB LUN 2개): 하나에 시험 VG를 만들고 다른 하나로 런북대로 옮겼습니다. 데이터는 그대로였습니다. 이때 신규 LUN이 1개만 보이는 상태에서 sanmig가 같은 크기의 다른 VG(appvg)에 그 LUN을 짝지었습니다. 이제는 이런 경우 "임의로 짝지었다"는 경고와 함께 짝을 보여 주므로, 의도와 다르면 "디스크 짝 지정"으로 바로잡으면 됩니다 (`site:ready-partial`).
 
 엑셀 파일은 외부 라이브러리 없이 `src/xlsx.js`가 만들고, 매크로 묶음(vbaProject.bin)은 `tools/vba.js`가 MS-OVBA/MS-CFB 형식으로 만듭니다.
 실제 AIX 장비 없이 `test/aixsim.js`가 만든 가상 출력으로 검증했으므로, 처음 쓸 때는 실제 서버 한 대의 결과로 보고서를 열어 보고 디스크 짝과 명령을 직접 확인해 주세요.

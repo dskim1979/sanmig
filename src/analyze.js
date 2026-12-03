@@ -443,6 +443,14 @@
       it.pair = { lun: null, names, vmap, placeholder: true };
     }
     for (const u of A.units) u.placeholders = u.items.some((it) => it.pair && it.pair.placeholder);
+    // fewer new LUNs than same-size old LUNs: the auto pairs are a guess (seen on a real host when only some LUNs were presented)
+    const auto = items.filter((x) => x.it.pair.lun && !x.it.pair.manual && x.u.kind !== 'vios-map');
+    const waiting = items.filter((x) => !x.it.pair.lun && x.u.kind !== 'vios-map');
+    const guessed = auto.filter((x) => waiting.some((w) => w.it.lun.sizeMB && w.it.lun.sizeMB <= x.it.pair.lun.sizeMB));
+    if (guessed.length) {
+      const nm = (x) => { const hn = Object.keys(x.it.pair.names)[0]; const to = /^</.test(x.it.pair.names[hn]) && x.it.pair.vmap.length ? x.it.pair.vmap[0].vios + ':' + x.it.pair.vmap[0].disk : x.it.pair.names[hn]; return `${hn}:${x.it.names[hn]}(${x.u.vg ? x.u.vg.name : x.it.label}) → ${to}`; };
+      A.warnings.push(`신규 LUN이 아직 일부만 보여서, 같은 크기 기존 LUN ${guessed.length + waiting.length}개 중 ${guessed.length}개에 임의로 짝지었습니다: ${guessed.slice(0, 6).map(nm).join(', ')}${guessed.length > 6 ? ' 외' : ''}. 스토리지 담당자가 정한 용도와 다르면 "디스크 짝 지정"에 호스트:기존=신규로 적어 바로잡으세요.`);
+    }
     A.unusedNew = newLuns.filter((N) => !used.has(N.id) && N.members.some((m) => !m.d.use));
   }
   function setPair(it, N, r, manual) {
