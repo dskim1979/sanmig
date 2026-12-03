@@ -49,7 +49,7 @@ GitHub 화면에서 파일을 열고 오른쪽 위 **Download raw file** 버튼�
 
 ### 케이스별 작업 절차서 (PPT)
 
-[`docs/sanmig-procedures.pptx`](docs/sanmig-procedures.pptx): 24장짜리 작업 절차서입니다. 교육이나 작업 전 회의 자료로 씁니다.
+[`docs/sanmig-procedures.pptx`](docs/sanmig-procedures.pptx): 25장짜리 작업 절차서입니다. 교육이나 작업 전 회의 자료로 씁니다.
 
 - 공통 5단계 (사전 점검·백업 → 신규 LUN 할당·인식 → 데이터 이전 → 기존 디스크 분리 → 사후 확인)
 - 13개 케이스별 흐름, 명령, 확인 방법, 되돌리기 방법
@@ -60,6 +60,7 @@ GitHub 화면에서 파일을 열고 오른쪽 위 **Download raw file** 버튼�
   - VIOS vSCSI, VIOS rootvg, NPIV
   - SDDPCM 전환
 - 정리 순서, 완료 확인 항목, 위험과 대응
+- 검증 이력과 운영 적용 조건 (실제 장비 시험 결과, 아직 실제로 안 해 본 케이스)
 - 슬라이드마다 발표자 노트
 
 명령 예시의 디스크 이름은 예제입니다. 실제 작업에는 sanmig가 서버별로 만든 런북을 쓰세요.
@@ -210,6 +211,28 @@ ksh collect.sh > /tmp/sanmig_$(hostname).txt 2>&1
 - 기존 LUN은 이관 직후 지우지 말고, 합의한 보존 기간 동안 매핑만 해제한 상태로 두세요. 이것이 마지막 되돌리기 수단입니다.
 - 업무 중단이 필요한 단계와 DB 작업(ASM, raw 복사)은 DBA와 함께 진행하세요.
 - 명령은 AIX 7.2/7.3, VIOS 3.x, GPFS(Spectrum Scale) 5.x, Oracle 19c 기준입니다. 이보다 오래된 버전은 옵션이 다를 수 있습니다.
+
+## 검증 범위 (운영 적용 전에 읽기)
+
+| 검증 | 범위 | 결과 |
+|---|---|---|
+| 자동 테스트 28개 | 환경별 파싱·분석·계획·검증, 지저분한 붙여넣기, collect.sh 조회 전용 | 통과 |
+| 런북 시뮬레이터 9개 시나리오 | LVM·rootvg·GPFS·Oracle(raw/ASM)·PowerHA·VIOS·NPIV를 이관 완료까지 한 줄씩 실행 | 통과, 데이터 손실 없음 |
+| 망가뜨린 런북 16종 | 단계 누락·순서 바뀜 등을 시뮬레이터와 사후 검증이 잡는지 | 16종 모두 잡음 |
+| 실제 장비 수집 | AIX 7.3 LPAR, VIOS 3.1 (Pure, vSCSI·NPIV, GPFS 5.x 4노드 중 1노드) | 파서·분석 보정 완료 |
+| 실제 장비 이관 | 1GB 시험 VG를 VIOS vSCSI로 신규 LUN에 옮김 (매핑 → 재수집 → 미러 → 기존 제거 → 정리 → 사후 검증) | 데이터 체크섬 일치, 검증 통과 |
+
+**실제 장비로 아직 해 보지 않은 것:** rootvg 이관과 재부팅, GPFS NSD·tiebreaker 교체, Oracle raw/ASM, PowerHA, NPIV LPAR의 신규 LUN 인식,
+SDDPCM 전환, VIOS 자체 rootvg, VIOS 2대 동시 매핑, 스토리지 매핑 해제. 이 부분은 시뮬레이터로만 확인했습니다.
+엑셀판(.xlsm)도 실제 Excel에서는 아직 열어 보지 않았습니다.
+
+운영에 처음 쓸 때는 다음을 지키세요.
+
+1. 운영에서 쓸 케이스(예: rootvg, GPFS)는 먼저 개발 서버에서 시험 LUN으로 한 번 해 봅니다.
+2. 관련 서버를 **전부** 수집합니다. VIOS 2대, GPFS 모든 노드, PowerHA 모든 노드. 빠지면 계획서 "위험" 표에 나오고, 그 LPAR의 LUN은 "유지" 목록으로 빠집니다.
+3. 백업(mksysb, savevg, mmbackupconfig)을 받고, 업무 영향이 적은 시간에 VG 하나부터 시작합니다.
+4. 단계마다 런북의 "확인"을 본 뒤 넘어가고, 4단계(기존 디스크 제거) 전에는 3단계 확인을 모두 마칩니다.
+5. 끝나면 다시 수집해 사후 검증을 돌리고, 기존 LUN은 보존 기간 동안 지우지 않습니다.
 
 ## 개발자용
 

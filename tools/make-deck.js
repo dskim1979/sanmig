@@ -519,7 +519,7 @@ caseSlide({
     'mkvdev -vdev hdisk4 -vadapter vhost0 -dev n_vtd_l10_rvg',
     'lsmap -vadapter vhost0',
   ],
-  check: ['두 VIOS의 백엔드가 같은 일련번호', 'PHYS2VIRT_CAPABLE: YES', 'vhost는 기존 VTD와 같은 어댑터'],
+  check: ['두 VIOS의 백엔드가 같은 일련번호', 'PHYS2VIRT_CAPABLE: YES', 'vhost는 기존 VTD와 같은 어댑터', 'VIOS 1대만 매핑하면 경로가 줄어 사후 검증 실패'],
   rollback: ['rmvdev -vtd n_vtd_l10_rvg (두 VIOS 모두)'],
   notes: 'vSCSI 클라이언트는 VIOS가 LUN을 대신 보여 주므로 VIOS 쪽 매핑이 먼저입니다. 듀얼 VIOS는 두 VIOS 모두 no_reserve여야 클라이언트 MPIO가 동작합니다. 새 VTD 이름은 기존 이름 앞에 n_을 붙입니다.',
 });
@@ -531,6 +531,7 @@ caseSlide({
     '# LPAR (root)',
     'cfgmgr ; lspv | grep -w None',
     'lspath -l hdisk2              # vscsi0, vscsi1',
+    '# 새 hdisk 확인 → collect.sh 재수집 → <NEW:> 채워짐',
     'chdev -l hdisk2 -a queue_depth=32 -a hcheck_interval=60',
     'extendvg rootvg hdisk2 ; mirrorvg -s rootvg hdisk2',
     'bosboot -ad /dev/hdisk2 ; bootlist -m normal hdisk2',
@@ -543,7 +544,7 @@ caseSlide({
   ],
   check: ['LPAR lspath: 두 경로 모두 Enabled', 'queue_depth = VIOS 백엔드 값', 'lsmap에 신규 VTD만'],
   rollback: ['LPAR: unmirrorvg 신규 → reducevg', 'VIOS: 기존 VTD 지우기 전이면 그대로 유지'],
-  notes: 'LPAR 쪽은 케이스 1, 2와 같습니다. vSCSI 디스크의 기본 queue_depth는 3이라 VIOS 백엔드 값에 맞추고 hcheck_interval을 60으로 둡니다. 기존 VTD와 백엔드 디스크는 LPAR에서 기존 디스크를 지운 뒤에 VIOS에서 지웁니다.',
+  notes: '실제 장비(AIX 7.3 + VIOS 3.1)에서 1GB 시험 VG로 이 순서를 끝까지 해 보았고 데이터 체크섬이 그대로였습니다. 새 가상 디스크 이름은 lscfg 위치 코드 끝의 L8x 번호로 VIOS lsmap의 LUN과 맞춰 찾습니다. LPAR 쪽은 케이스 1, 2와 같습니다. vSCSI 디스크의 기본 queue_depth는 3이라 VIOS 백엔드 값에 맞추고 hcheck_interval을 60으로 둡니다. 기존 VTD와 백엔드 디스크는 LPAR에서 기존 디스크를 지운 뒤에 VIOS에서 지웁니다.',
 });
 caseSlide({
   title: '케이스 11. VIOS 자체 rootvg', mode: 'online',
@@ -661,6 +662,20 @@ pres.addSection({ title: '마무리' });
     [mid('중간'), 'NPIV 대기 WWPN 미조닝', '두 WWPN 모두 조닝'],
     [mid('중간'), 'rootvg 부트 설정 누락', 'bosboot·bootlist 두 번, 재부팅 시험'],
   ], MX, 1.8, CW, [1.2, 5.3, CW - 6.5], { fontSize: 14, rowH: 0.52 });
+}
+{
+  const s = content('마무리', '검증 이력과 운영 적용 조건', '실제 장비에서는 vSCSI VG 이관까지 확인했습니다. 다른 케이스는 운영 전에 개발 서버에서 한 번씩 해 봅니다',
+    '어디까지 확인했는지 정리한 표입니다. 시뮬레이터는 모든 케이스를 이관 완료까지 돌렸고, 실제 장비에서는 VIOS vSCSI로 붙은 시험 VG 하나를 런북대로 옮겼습니다. 실제 장비로 안 해 본 케이스는 운영 적용 전에 개발 서버의 시험 LUN으로 먼저 해 보고, 관련 서버(VIOS 2대, GPFS 모든 노드, PowerHA 모든 노드)를 빠짐없이 수집해야 합니다.');
+  table(s, [
+    ['검증', '범위', '결과'],
+    ['자동 테스트', '파싱·분석·계획·검증 28개', '통과'],
+    ['런북 시뮬레이터', '9개 시나리오를 이관 완료까지 실행', '데이터 손실 없음'],
+    ['망가뜨린 런북', '단계 누락·순서 바뀜 16종', '16종 모두 잡음'],
+    ['실제 장비 이관', 'AIX 7.3 + VIOS 3.1, 1GB 시험 VG (vSCSI)', '체크섬 일치, 검증 통과'],
+  ], MX, 1.8, CW, [2.6, 6.2, CW - 8.8], { fontSize: 14, rowH: 0.46 });
+  const cw = (CW - 0.3) / 2, y = 4.45, h = 2.4;
+  card(s, '실제 시험에서 찾아 고친 것', ['사후 검증 vSCSI 경로 수를 VG별로 비교 (오판정 수정)', 'chvg -Qy는 AIX 7.x에서 즉시 적용', '미수집 LPAR의 LUN은 매핑 해제 목록에서 제외'], MX, y, cw, h, 'check');
+  card(s, '실제 장비로 아직 안 해 본 것', ['rootvg 재부팅, GPFS NSD·tiebreaker', 'Oracle raw/ASM, PowerHA, NPIV', 'VIOS 2대 동시 매핑, 스토리지 매핑 해제'], MX + cw + 0.3, y, cw, h, 'warn');
 }
 slideNo++;
 {
