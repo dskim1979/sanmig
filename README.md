@@ -215,6 +215,7 @@ ksh collect.sh > /tmp/sanmig_$(hostname).txt 2>&1
 ## 검증 범위 (운영 적용 전에 읽기)
 
 자세한 시험 내용, 고친 문제, 나중에 할 시험은 [docs/verification.md](docs/verification.md)에 정리했습니다.
+IBM 공식 문서 근거와 도구의 안전장치는 [docs/safety-basis.md](docs/safety-basis.md)에 정리했습니다(변경 승인용).
 
 | 검증 | 범위 | 결과 |
 |---|---|---|
