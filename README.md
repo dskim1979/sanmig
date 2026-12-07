@@ -223,8 +223,9 @@ ksh collect.sh > /tmp/sanmig_$(hostname).txt 2>&1
 | 망가뜨린 런북 16종 | 단계 누락·순서 바뀜 등을 시뮬레이터와 사후 검증이 잡는지 | 16종 모두 잡음 |
 | 실제 장비 수집 | AIX 7.2 TL5 LPAR, VIOS 3.1.2 (Pure, vSCSI·NPIV, GPFS 5.x 4노드 중 1노드) | 파서·분석 보정 완료 |
 | 실제 장비 이관 1 | 1GB 시험 VG를 VIOS vSCSI로 신규 LUN에 옮김 (매핑 → 재수집 → 미러 → 기존 제거 → 정리 → 사후 검증) | 데이터 체크섬 일치, 검증 통과 |
-| 실제 장비 이관 3 | NPIV 직접 연결 Pure LUN(100GB) 2개로 시험 VG를 옮김 (PVID → extendvg/mirrorvg → unmirrorvg/reducevg → 사후 검증 → rmdev) | 데이터 체크섬 일치, 검증 통과 |
 | 실제 장비 이관 2 | GPFS 5.x 4노드 클러스터에서 시험 파일시스템의 NSD를 신규 LUN으로 교체 (mmcrnsd → mmadddisk → empty·restripe → mmdeldisk·mmdelnsd → 정리 → 사후 검증) | 데이터 체크섬 일치, 검증 통과 |
+| 실제 장비 이관 3 | NPIV 직접 연결 Pure LUN(100GB) 2개로 시험 VG를 옮김 (PVID → extendvg/mirrorvg → unmirrorvg/reducevg → 사후 검증 → rmdev) | 데이터 체크섬 일치, 검증 통과 |
+| 실제 장비 이관 4 | 사용 순서 전체(수집 → 계획 → 신규 LUN 인식·재수집 → 짝 지정 → 런북 실행 → 사후 검증)를 NPIV 100GB LUN으로 처음부터 끝까지 | 데이터 체크섬 일치, 검증 통과 |
 
 **실제 장비로 아직 해 보지 않은 것:** rootvg 이관과 재부팅, GPFS tiebreaker 교체, Oracle raw/ASM, PowerHA,
 SDDPCM 전환, VIOS 자체 rootvg, VIOS 2대 동시 매핑, 스토리지 매핑 해제. 이 부분은 시뮬레이터로만 확인했습니다.
