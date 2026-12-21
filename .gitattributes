@@ -2,5 +2,5 @@
 *.xlsx binary
 # CRLF가 들어간 붙여넣기 예제는 그대로 보관
 test/fixtures/messy-paste.txt -text
-dist/sanmig-module.bas -text
+dist/nxaix-module.bas -text
 *.pptx binary

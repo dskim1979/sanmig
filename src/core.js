@@ -1,9 +1,10 @@
-// sanmig core: namespace, small helpers, command -> section mapping, storage detection.
+// MAKUS NEXUS AIX core: namespace, small helpers, command -> section mapping, storage detection.
 // Works in the browser (global SANMIG) and in Node (require then globalThis.SANMIG).
 (function (G) {
   'use strict';
   const S = (G.SANMIG = G.SANMIG || {});
-  S.VERSION = '1.0.0';
+  S.PRODUCT = 'MAKUS NEXUS AIX';
+  S.VERSION = '1.1.0';
 
   S.esc = (s) =>
     String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

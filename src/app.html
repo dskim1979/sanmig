@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>sanmig 이관 도우미</title>
+<title>MAKUS NEXUS AIX 이관 도우미</title>
 <meta name="description" content="AIX SAN 스토리지 이관: 수집 결과를 붙여넣으면 분석, 계획, 런북, 체크리스트, 완료 보고서를 만듭니다. 오프라인 단일 파일.">
 <style>
 :root{--bg:#f6f6f3;--fg:#1c1c1a;--mut:#6b6b65;--card:#fff;--line:#e2e1dc;--soft:#efeee9;--acc:#2f6fb3;--ok:#25734a;--okbg:#e7f4ec;--warn:#a1620b;--warnbg:#fbf1df;--bad:#b23a2a;--badbg:#fbe9e6}
@@ -43,12 +43,12 @@ footer{margin-top:28px;color:var(--mut);font-size:12px}
 <body>
 <main>
 <header>
-  <div class="mut small">sanmig <span id="ver"></span> · 오프라인 단일 파일 · 데이터는 이 브라우저 밖으로 나가지 않습니다</div>
+  <div class="mut small">MAKUS NEXUS AIX <span id="ver"></span> · 오프라인 단일 파일 · 데이터는 이 브라우저 밖으로 나가지 않습니다</div>
   <h1>AIX SAN 스토리지 이관 도우미</h1>
   <p class="mut">서버에서 수집한 결과를 넣으면 현재 구성 분석, 이관 계획, 단계별 명령(런북), 체크리스트, 완료 보고서를 한 번에 만듭니다. 이 페이지는 명령을 실행하지 않습니다.</p>
   <details><summary>처음이라면: 사용 순서</summary>
     <ol class="how">
-      <li>이관할 모든 서버(LPAR, VIOS, 클러스터의 모든 노드)에서 root로 <code>ksh collect.sh &gt; /tmp/sanmig_$(hostname).txt 2&gt;&amp;1</code> 실행 (VIOS는 padmin → <code>oem_setup_env</code> 후). <button type="button" id="getcollect">collect.sh 내려받기</button></li>
+      <li>이관할 모든 서버(LPAR, VIOS, 클러스터의 모든 노드)에서 root로 <code>ksh collect.sh &gt; /tmp/nxaix_$(hostname).txt 2&gt;&amp;1</code> 실행 (VIOS는 padmin → <code>oem_setup_env</code> 후). <button type="button" id="getcollect">collect.sh 내려받기</button></li>
       <li>결과 파일을 아래 <b>1. 계획 만들기</b>에 모두 넣고 실행 → 보고서의 "신규 LUN 요청서"를 스토리지 담당자에게 전달</li>
       <li>신규 LUN이 매핑되면 다시 수집해서 넣기 → <code>&lt;NEW:…&gt;</code> 자리가 실제 디스크 이름으로 바뀐 런북 완성</li>
       <li>런북대로 작업한 뒤 다시 수집 → <b>2. 사후 검증</b>에 이관 전·후 파일을 넣으면 완료 보고서</li>
@@ -97,7 +97,7 @@ footer{margin-top:28px;color:var(--mut);font-size:12px}
   <iframe id="out2" class="hide" title="완료 보고서"></iframe>
 </section>
 
-<footer>sanmig · 이 페이지는 인터넷 연결 없이 동작합니다. 파일을 서버로 보내지 않고 브라우저 안에서만 처리합니다.</footer>
+<footer>MAKUS NEXUS AIX · 이 페이지는 인터넷 연결 없이 동작합니다. 파일을 서버로 보내지 않고 브라우저 안에서만 처리합니다.</footer>
 </main>
 <script>
 /*__ENGINE__*/
@@ -193,7 +193,7 @@ footer{margin-top:28px;color:var(--mut);font-size:12px}
       msg('msg1', sm.high ? 'bad' : (sm.lunsReady < sm.luns ? 'warn' : 'ok'),
         '서버 ' + sm.hosts + '대 · 이관 대상 ' + sm.units + '개 · 신규 LUN ' + sm.lunsReady + '/' + sm.luns + ' · 위험(높음) ' + sm.high + '건 · 런북 ' + P.steps.length + '단계' +
         (hosts.some(function (h) { return h.missing.length; }) ? '<br>일부 수집이 빠졌습니다. 보고서의 "수집 누락" 열을 보세요.' : ''));
-      show(1, html, 'sanmig_plan_' + stamp() + '.html', function () { return S.planXlsx(P, meta); });
+      show(1, html, 'nxaix_plan_' + stamp() + '.html', function () { return S.planXlsx(P, meta); });
     } catch (err) { msg('msg1', 'bad', '처리 중 오류: ' + S.esc(err && err.message || err)); if (window.console) console.error(err); }
   }
   function runVerify(b, a, title) {
@@ -203,7 +203,7 @@ footer{margin-top:28px;color:var(--mut);font-size:12px}
       var meta = { title: title || document.getElementById('title2').value.trim() || undefined, inputs: { before: b.map(function (x) { return x.name; }), after: a.map(function (x) { return x.name; }) } };
       var html = S.renderVerify(V, meta);
       msg('msg2', V.verdict === 'ok' ? 'ok' : V.verdict === 'warn' ? 'warn' : 'bad', '통과 ' + V.summary.ok + ' · 경고 ' + V.summary.warn + ' · 실패 ' + V.summary.fail);
-      show(2, html, 'sanmig_verify_' + stamp() + '.html', function () { return S.verifyXlsx(V, meta); });
+      show(2, html, 'nxaix_verify_' + stamp() + '.html', function () { return S.verifyXlsx(V, meta); });
     } catch (err) { msg('msg2', 'bad', '처리 중 오류: ' + S.esc(err && err.message || err)); if (window.console) console.error(err); }
   }
   document.getElementById('run1').addEventListener('click', function () { runPlan(inputs('1', 'text1')); });

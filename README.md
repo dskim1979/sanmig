@@ -1,4 +1,4 @@
-# sanmig — AIX SAN 스토리지 이관 도우미
+# MAKUS NEXUS AIX — AIX SAN 스토리지 이관 도우미
 
 AIX 서버의 디스크를 다른 SAN 스토리지(또는 같은 스토리지의 새 LUN)로 옮길 때 쓰는 도구입니다.
 서버에서 수집 스크립트를 한 번 돌리고, 그 결과를 웹 페이지에 넣으면 다음을 한 번에 만들어 줍니다.
@@ -10,9 +10,14 @@ AIX 서버의 디스크를 다른 SAN 스토리지(또는 같은 스토리지의
 - 사전·사후 체크리스트, 위험 목록
 - 이관 후 완료 보고서: 이관 전·후 수집 결과를 비교해서 통과·경고·실패를 판정
 
+> 1.1.0부터 이름이 sanmig에서 MAKUS NEXUS AIX(`nxaix`)로 바뀌었습니다. 기능과 분석 결과는 같습니다.
+> sanmig 때 수집한 파일, sanmig 엑셀판의 입력 시트, `SANMIG_NO_GPFS` 같은 예전 환경 변수를 그대로 쓸 수 있습니다.
+> 이미 받아 둔 `sanmig.html`, `sanmig.xlsm`도 계속 동작하고, 새 `collect.sh`의 결과를 읽습니다.
+> 진행 중인 이관은 처음에 쓴 버전으로 끝내세요. 새 런북은 백업·스탠자 파일 이름이 `sanmig_*`에서 `nxaix_*`로 바뀌어 있습니다.
+
 쓰는 방법은 두 가지이고, 결과는 같습니다 (같은 분석 엔진).
 
-| | `dist/sanmig.html` (브라우저) | `dist/sanmig.xlsm` (엑셀) |
+| | `dist/nxaix.html` (브라우저) | `dist/nxaix.xlsm` (엑셀) |
 |---|---|---|
 | 쓰는 법 | 브라우저로 열고 파일을 끌어다 놓기 | 엑셀로 열고 버튼 누르기 |
 | 결과 | 화면 보고서, HTML 저장, **엑셀로 저장(.xlsx)** | 같은 통합문서 안에 결과 시트가 생김 |
@@ -29,8 +34,8 @@ AIX 서버의 디스크를 다른 SAN 스토리지(또는 같은 스토리지의
 | 파일 | 어디로 | 용도 |
 |---|---|---|
 | [`collect.sh`](collect.sh) | AIX 서버 | 구성 조회 스크립트 (조회만, 아무것도 바꾸지 않음) |
-| [`dist/sanmig.xlsm`](dist/sanmig.xlsm) | 작업자 PC | 엑셀판 (버튼으로 계획·완료 보고서) |
-| [`dist/sanmig.html`](dist/sanmig.html) | 작업자 PC | 브라우저판 (엑셀판을 못 쓸 때, 엑셀로 저장 가능) |
+| [`dist/nxaix.xlsm`](dist/nxaix.xlsm) | 작업자 PC | 엑셀판 (버튼으로 계획·완료 보고서) |
+| [`dist/nxaix.html`](dist/nxaix.html) | 작업자 PC | 브라우저판 (엑셀판을 못 쓸 때, 엑셀로 저장 가능) |
 
 GitHub 화면에서 파일을 열고 오른쪽 위 **Download raw file** 버튼으로 받으면 됩니다.
 
@@ -38,9 +43,9 @@ GitHub 화면에서 파일을 열고 오른쪽 위 **Download raw file** 버튼�
 
 1. **수집**: 이관할 모든 서버(LPAR, VIOS, 클러스터의 모든 노드)에서 root로 실행합니다. VIOS는 padmin 접속 후 `oem_setup_env`를 먼저 실행합니다.
    ```bash
-   ksh /tmp/collect.sh > /tmp/sanmig_$(hostname).txt 2>&1
+   ksh /tmp/collect.sh > /tmp/nxaix_$(hostname).txt 2>&1
    ```
-   서버마다 생긴 `sanmig_서버이름.txt`를 PC로 가져옵니다.
+   서버마다 생긴 `nxaix_서버이름.txt`를 PC로 가져옵니다.
 2. **계획**: 엑셀판에서 **① 이관 전 파일 불러오기** → **② 계획 만들기**를 누릅니다. 브라우저판이면 파일을 끌어다 놓고 **분석하고 계획 만들기**를 누릅니다.
 3. **LUN 요청**: "LUN요청서" 시트(또는 표)를 스토리지 담당자에게 보냅니다.
 4. **런북 확정**: 신규 LUN이 매핑되면 서버에서 `cfgmgr`(VIOS는 `cfgdev`)를 실행하고 1번처럼 다시 수집합니다. 엑셀판에서 **입력 모두 지우기** → **①** → **②** 를 누르면 실제 디스크 이름이 채워진 런북이 나옵니다.
@@ -49,7 +54,7 @@ GitHub 화면에서 파일을 열고 오른쪽 위 **Download raw file** 버튼�
 
 ### 케이스별 작업 절차서 (PPT)
 
-[`docs/sanmig-procedures.pptx`](docs/sanmig-procedures.pptx): 25장짜리 작업 절차서입니다. 교육이나 작업 전 회의 자료로 씁니다.
+[`docs/nxaix-procedures.pptx`](docs/nxaix-procedures.pptx): 25장짜리 작업 절차서입니다. 교육이나 작업 전 회의 자료로 씁니다.
 
 - 공통 5단계 (사전 점검·백업 → 신규 LUN 할당·인식 → 데이터 이전 → 기존 디스크 분리 → 사후 확인)
 - 13개 케이스별 흐름, 명령, 확인 방법, 되돌리기 방법
@@ -63,7 +68,7 @@ GitHub 화면에서 파일을 열고 오른쪽 위 **Download raw file** 버튼�
 - 검증 이력과 운영 적용 조건 (실제 장비 시험 결과, 아직 실제로 안 해 본 케이스)
 - 슬라이드마다 발표자 노트
 
-명령 예시의 디스크 이름은 예제입니다. 실제 작업에는 sanmig가 서버별로 만든 런북을 쓰세요.
+명령 예시의 디스크 이름은 예제입니다. 실제 작업에는 MAKUS NEXUS AIX가 서버별로 만든 런북을 쓰세요.
 
 ## 지원 환경
 
@@ -92,13 +97,13 @@ GitHub 화면에서 파일을 열고 오른쪽 위 **Download raw file** 버튼�
 
 ```
 collect.sh          서버에서 돌리는 수집 스크립트 (ksh, 조회만)
-dist/sanmig.html    이 파일 하나만 PC로 가져가면 됩니다 (오프라인, 설치 없음)
-dist/sanmig.xlsm    엑셀판 (버튼으로 불러오기 → 계획 → 완료 보고서)
-dist/sanmig-module.bas  엑셀판 매크로 원본 (매크로가 사라졌을 때 다시 넣는 용도)
+dist/nxaix.html     이 파일 하나만 PC로 가져가면 됩니다 (오프라인, 설치 없음)
+dist/nxaix.xlsm     엑셀판 (버튼으로 불러오기 → 계획 → 완료 보고서)
+dist/nxaix-module.bas 엑셀판 매크로 원본 (매크로가 사라졌을 때 다시 넣는 용도)
 docs/samples/       예제 보고서 (가상 데이터)
 src/                엔진 소스 (core, parse, analyze, plan, verify, render, app.html)
 test/               가상 AIX 출력 생성기, 예제 입력, 자동 테스트
-build.js            src → dist/sanmig.html, 예제 보고서 생성
+build.js            src → dist/nxaix.html, 예제 보고서 생성
 ```
 
 ## 사용 순서
@@ -108,21 +113,21 @@ build.js            src → dist/sanmig.html, 예제 보고서 생성
 LPAR, VIOS, 클러스터의 **모든 노드**에서 root로 실행합니다. VIOS는 padmin으로 들어가 `oem_setup_env`를 친 뒤 실행합니다.
 
 ```bash
-ksh collect.sh > /tmp/sanmig_$(hostname).txt 2>&1
+ksh collect.sh > /tmp/nxaix_$(hostname).txt 2>&1
 ```
 
 - 보통 1~2분 걸립니다. 출력 파일은 수백 KB 정도입니다.
-- `collect.sh`는 `dist/sanmig.html` 화면의 "collect.sh 내려받기" 버튼으로도 받을 수 있습니다.
+- `collect.sh`는 `dist/nxaix.html` 화면의 "collect.sh 내려받기" 버튼으로도 받을 수 있습니다.
 - 환경 변수로 일부를 건너뛸 수 있습니다.
-  - `SANMIG_NO_GPFS=1`: GPFS가 응답하지 않을 때
-  - `SANMIG_NO_ORACLE=1`: `su - grid` 조회를 하고 싶지 않을 때
-  - `SANMIG_ORA_DIRS="/oradata /u01"`: raw 장치 링크를 찾을 디렉터리
-  - `SANMIG_NO_PRTCONF=1`: prtconf가 느릴 때
+  - `NXAIX_NO_GPFS=1`: GPFS가 응답하지 않을 때
+  - `NXAIX_NO_ORACLE=1`: `su - grid` 조회를 하고 싶지 않을 때
+  - `NXAIX_ORA_DIRS="/oradata /u01"`: raw 장치 링크를 찾을 디렉터리
+  - `NXAIX_NO_PRTCONF=1`: prtconf가 느릴 때
 - collect.sh를 못 돌리는 경우에는 `lspv`, `lsvg`, `lsattr -El hdiskN` … 같은 명령을 직접 친 터미널 화면을 통째로 붙여 넣어도 읽습니다. 다만 빠진 정보만큼 계획이 덜 정확해지고, 보고서의 "수집 누락" 칸에 무엇이 빠졌는지 나옵니다.
 
 ### 2. 계획 만들기
 
-1. 결과 파일들을 PC로 가져와서 `dist/sanmig.html`을 브라우저(Edge, Chrome)로 엽니다. 인터넷 연결은 필요 없고, 파일은 브라우저 밖으로 나가지 않습니다.
+1. 결과 파일들을 PC로 가져와서 `dist/nxaix.html`을 브라우저(Edge, Chrome)로 엽니다. 인터넷 연결은 필요 없고, 파일은 브라우저 밖으로 나가지 않습니다.
 2. **1. 계획 만들기** 탭에 파일을 모두 끌어다 놓고 **분석하고 계획 만들기**를 누릅니다.
 3. 보고서 맨 위의 판정과 "위험" 표부터 봅니다. "높음" 항목은 진행 전에 해결해야 합니다.
 4. "신규 LUN 요청서" 표를 스토리지 담당자에게 보냅니다. **표 복사 (엑셀용)** 버튼을 누르면 엑셀에 붙여 넣을 수 있는 형태로 복사됩니다.
@@ -171,11 +176,11 @@ ksh collect.sh > /tmp/sanmig_$(hostname).txt 2>&1
 
 결과는 통과·경고·실패로 나오고, 맨 아래에 서명 칸이 있습니다.
 
-## 엑셀판 (sanmig.xlsm)
+## 엑셀판 (nxaix.xlsm)
 
 엑셀 안에서 전부 처리하고 싶을 때 씁니다.
 
-1. `dist/sanmig.xlsm`을 PC에 복사하고 엽니다. 메일이나 인터넷으로 받은 파일이면 매크로가 막혀 있습니다. 파일을 닫고 탐색기에서 오른쪽 클릭 → 속성 → **차단 해제** 체크 후 다시 열어 **콘텐츠 사용**을 누르세요.
+1. `dist/nxaix.xlsm`을 PC에 복사하고 엽니다. 메일이나 인터넷으로 받은 파일이면 매크로가 막혀 있습니다. 파일을 닫고 탐색기에서 오른쪽 클릭 → 속성 → **차단 해제** 체크 후 다시 열어 **콘텐츠 사용**을 누르세요.
 2. **안내** 시트에서 **① 이관 전 파일 불러오기**를 눌러 collect.sh 결과 파일을 모두 고릅니다. 파일은 `이관전입력` 시트에 한 줄씩 들어갑니다. 직접 붙여 넣으려면 그 시트의 A4 셀에 붙여 넣으세요.
 3. **② 계획 만들기**를 누르면 이 통합문서에 요약, 분석, 계획, LUN요청서, 런북 등 시트가 생깁니다.
 4. 작업 후 다시 수집해서 **③ 이관 후 파일 불러오기** → **④ 완료 보고서 만들기**를 누르면 `완료_` 로 시작하는 시트들이 생깁니다.
@@ -183,10 +188,10 @@ ksh collect.sh > /tmp/sanmig_$(hostname).txt 2>&1
 
 동작 방식과 제약:
 
-- **분석 엔진**: sanmig.html과 같은 엔진이 숨김 시트(`_engine`)에 들어 있습니다. 매크로가 이 엔진을 PC의 Microsoft Edge(없으면 Chrome)로 화면 없이 실행합니다. 임시 폴더(`%TEMP%\sanmig`)에 파일을 쓰고 읽을 뿐이며, 인터넷으로 아무것도 보내지 않습니다.
-- **보안 정책**: 회사 보안 정책이 "Office 매크로 차단" 또는 "Office에서 다른 프로그램 실행 차단"(Microsoft Defender ASR 규칙 등)을 켜 두었다면 동작하지 않거나 백신이 경고할 수 있습니다. 매크로가 브라우저를 백그라운드로 띄우고 임시 파일을 쓰는 동작이 그런 규칙에 걸리기 쉽기 때문입니다. 그때는 sanmig.html의 **엑셀로 저장**을 쓰세요. 결과 파일은 같습니다.
+- **분석 엔진**: nxaix.html과 같은 엔진이 숨김 시트(`_engine`)에 들어 있습니다. 매크로가 이 엔진을 PC의 Microsoft Edge(없으면 Chrome)로 화면 없이 실행합니다. 임시 폴더(`%TEMP%\nxaix`)에 파일을 쓰고 읽을 뿐이며, 인터넷으로 아무것도 보내지 않습니다.
+- **보안 정책**: 회사 보안 정책이 "Office 매크로 차단" 또는 "Office에서 다른 프로그램 실행 차단"(Microsoft Defender ASR 규칙 등)을 켜 두었다면 동작하지 않거나 백신이 경고할 수 있습니다. 매크로가 브라우저를 백그라운드로 띄우고 임시 파일을 쓰는 동작이 그런 규칙에 걸리기 쉽기 때문입니다. 그때는 nxaix.html의 **엑셀로 저장**을 쓰세요. 결과 파일은 같습니다.
 - **지원 범위**: Mac용 Excel, 웹용 Excel에서는 매크로가 동작하지 않습니다.
-- **매크로가 사라졌을 때**: Alt+F11 → 파일 → 파일 가져오기로 `dist/sanmig-module.bas`를 넣고 `.xlsm`으로 저장하세요.
+- **매크로가 사라졌을 때**: Alt+F11 → 파일 → 파일 가져오기로 `dist/nxaix-module.bas`를 넣고 `.xlsm`으로 저장하세요.
 - **검증 범위**: 이 엑셀판은 실제 Excel이 없는 환경에서 만들었습니다. 파일 구조는 openpyxl과 oletools(olevba)로 검사했고, 버튼 흐름은 Node에서 흉내 내어 시험했습니다. 실제 Excel에서는 아직 열어 보지 않았으니 처음 한 번은 예제 파일로 버튼이 동작하는지 확인해 주세요.
 
 ## 예제
@@ -219,7 +224,7 @@ IBM 공식 문서 근거와 도구의 안전장치는 [docs/safety-basis.md](doc
 
 | 검증 | 범위 | 결과 |
 |---|---|---|
-| 자동 테스트 30개 | 환경별 파싱·분석·계획·검증, 지저분한 붙여넣기, collect.sh 조회 전용 | 통과 |
+| 자동 테스트 31개 | 환경별 파싱·분석·계획·검증, 지저분한 붙여넣기, collect.sh 조회 전용 | 통과 |
 | 런북 시뮬레이터 9개 시나리오 | LVM·rootvg·GPFS·Oracle(raw/ASM)·PowerHA·VIOS·NPIV를 이관 완료까지 한 줄씩 실행 | 통과, 데이터 손실 없음 |
 | 망가뜨린 런북 16종 | 단계 누락·순서 바뀜 등을 시뮬레이터와 사후 검증이 잡는지 | 16종 모두 잡음 |
 | 실제 장비 수집 | AIX 7.2 TL5 LPAR, VIOS 3.1.2 (Pure, vSCSI·NPIV, GPFS 5.x 4노드 중 1노드) | 파서·분석 보정 완료 |
@@ -259,14 +264,14 @@ npm run fixtures
 - `npm test`: 환경별 파싱·분석·계획·검증 테스트, 지저분한 붙여넣기, collect.sh 조회 전용 검사, 런북 시뮬레이터
 - `node test/runsim-all.js [-v]`: 런북을 처음부터 끝까지 가상 환경에서 실행하고 결과를 보여 줍니다 (아래 참고)
 - `node test/runsim-mutants.js`: 런북을 일부러 망가뜨려 시뮬레이터가 잡아내는지 확인합니다
-- `npm run build`: `dist/sanmig.html`, `dist/sanmig.xlsm`, `docs/samples/*`를 다시 만듭니다
+- `npm run build`: `dist/nxaix.html`, `dist/nxaix.xlsm`, `docs/samples/*`를 다시 만듭니다
 - `npm run fixtures`: `test/scenarios.js`를 고친 뒤 예제 입력 파일을 다시 만듭니다
 - 절차서 PPT 다시 만들기: `npm install --no-save pptxgenjs && node tools/make-deck.js` (이 스크립트에만 pptxgenjs가 필요합니다)
 
 엔진은 `src/*.js`(브라우저와 Node 공용, `globalThis.SANMIG`)입니다. `build.js`가 이 엔진을 다음 두 파일로 묶습니다.
 
-- `dist/sanmig.html`: 엔진에 `collect.sh`와 예제를 더해 `src/app.html`에 넣은 한 파일
-- `dist/sanmig.xlsm`: 엔진에 `src/excel/runner.js`를 더해 숨김 시트에 넣고, `src/excel/sanmig.bas` 매크로를 붙인 파일
+- `dist/nxaix.html`: 엔진에 `collect.sh`와 예제를 더해 `src/app.html`에 넣은 한 파일
+- `dist/nxaix.xlsm`: 엔진에 `src/excel/runner.js`를 더해 숨김 시트에 넣고, `src/excel/nxaix.bas` 매크로를 붙인 파일
 
 ### 런북 시뮬레이터
 
@@ -282,10 +287,10 @@ npm run fixtures
 실제 장비 시험(AIX 7.2 TL5 LPAR + VIOS 3.1.2, Pure 1GB 시험 LUN 2개): 시험 VG를 VIOS vSCSI로 만든 뒤 생성된 런북대로 매핑(mkvdev) → 재수집 → extendvg/mirrorvg → unmirrorvg/reducevg → rmdev/rmvdev → 사후 검증까지 진행했고, 파일 체크섬이 그대로였습니다. 이때 찾은 사후 검증의 vSCSI 경로 수 오판정은 고쳤고, 같은 상황을 `site:ready-tvg` 시뮬레이션으로 넣어 두었습니다.
 
 GPFS 시험(같은 LUN 2개, GPFS 5.x 4노드 개발 클러스터): 이 노드에서만 마운트하는 시험 파일시스템을 만들고 런북대로 NSD를 교체했습니다. 데이터는 그대로였고, 다음 두 가지를 반영했습니다.
-- pool에 넣을 수 있는 디스크 크기는 mmcrfs 때 정해집니다(`mmdf` 첫 줄 "Maximum disk size allowed"). sanmig는 이 값을 읽어 LUN 요청서에 "신규 LUN 최대 N GB"로 적고, 신규 LUN이 더 크면 위험(높음)으로 알립니다. 시뮬레이터도 이 경우 mmadddisk를 거부합니다 (`site:ready-maxdisk`).
+- pool에 넣을 수 있는 디스크 크기는 mmcrfs 때 정해집니다(`mmdf` 첫 줄 "Maximum disk size allowed"). MAKUS NEXUS AIX는 이 값을 읽어 LUN 요청서에 "신규 LUN 최대 N GB"로 적고, 신규 LUN이 더 크면 위험(높음)으로 알립니다. 시뮬레이터도 이 경우 mmadddisk를 거부합니다 (`site:ready-maxdisk`).
 - 기본 복제가 1인 파일시스템은 비우기 때 `6027-000 ... failure groups to 1 ... replication: 2` 경고가 나옵니다. 무시해도 되는 경고라고 런북에 적었습니다. 복제가 2이면 반대로 중단하라고 적습니다.
 
-NPIV 시험(스토리지에서 새로 할당한 Pure 100GB LUN 2개): 하나에 시험 VG를 만들고 다른 하나로 런북대로 옮겼습니다. 데이터는 그대로였습니다. 이때 신규 LUN이 1개만 보이는 상태에서 sanmig가 같은 크기의 다른 VG(appvg)에 그 LUN을 짝지었습니다. 이제는 이런 경우 "임의로 짝지었다"는 경고와 함께 짝을 보여 주므로, 의도와 다르면 "디스크 짝 지정"으로 바로잡으면 됩니다 (`site:ready-partial`).
+NPIV 시험(스토리지에서 새로 할당한 Pure 100GB LUN 2개): 하나에 시험 VG를 만들고 다른 하나로 런북대로 옮겼습니다. 데이터는 그대로였습니다. 이때 신규 LUN이 1개만 보이는 상태에서 MAKUS NEXUS AIX가 같은 크기의 다른 VG(appvg)에 그 LUN을 짝지었습니다. 이제는 이런 경우 "임의로 짝지었다"는 경고와 함께 짝을 보여 주므로, 의도와 다르면 "디스크 짝 지정"으로 바로잡으면 됩니다 (`site:ready-partial`).
 
 엑셀 파일은 외부 라이브러리 없이 `src/xlsx.js`가 만들고, 매크로 묶음(vbaProject.bin)은 `tools/vba.js`가 MS-OVBA/MS-CFB 형식으로 만듭니다.
 실제 AIX 장비 없이 `test/aixsim.js`가 만든 가상 출력으로 검증했으므로, 처음 쓸 때는 실제 서버 한 대의 결과로 보고서를 열어 보고 디스크 짝과 명령을 직접 확인해 주세요.

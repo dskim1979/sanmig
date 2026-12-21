@@ -1,4 +1,4 @@
-// sanmig xlsx: 외부 라이브러리 없이 .xlsx(Office Open XML) 파일을 만든다.
+// MAKUS NEXUS AIX xlsx: 외부 라이브러리 없이 .xlsx(Office Open XML) 파일을 만든다.
 // 계획 통합문서(요약·분석·계획·LUN 요청서·런북·되돌리기·위험·체크리스트)와 완료 보고서 통합문서.
 (function (G) {
   'use strict';
@@ -114,9 +114,9 @@
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>` });
     const iso = (props.now || new Date()).toISOString().replace(/\.\d+Z$/, 'Z');
     files.push({ name: 'docProps/core.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xml(props.title || 'sanmig')}</dc:title><dc:creator>sanmig ${xml(S.VERSION || '')}</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${iso}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${iso}</dcterms:modified></cp:coreProperties>` });
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${xml(props.title || 'MAKUS NEXUS AIX')}</dc:title><dc:creator>MAKUS NEXUS AIX ${xml(S.VERSION || '')}</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${iso}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${iso}</dcterms:modified></cp:coreProperties>` });
     files.push({ name: 'docProps/app.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>sanmig</Application></Properties>` });
+<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>MAKUS NEXUS AIX</Application></Properties>` });
     files.push({ name: 'xl/workbook.xml', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${props.codeName ? `<workbookPr codeName="${xml(props.codeName)}"/>` : ''}<bookViews><workbookView activeTab="0"/></bookViews><sheets>${sheets.map((s, i) => `<sheet name="${xml(s.name)}" sheetId="${i + 1}"${s.state ? ` state="${s.state}"` : ''} r:id="rId${i + 1}"/>`).join('')}</sheets>${definedNames(sheets)}</workbook>` });
     files.push({ name: 'xl/_rels/workbook.xml.rels', data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -176,7 +176,7 @@
     // 1. 요약
     const sum = [
       [{ v: title, s: ST.title }],
-      [{ v: `sanmig ${S.VERSION} · 작성 ${stamp(now)} · 이 파일의 명령은 수집 결과로 만든 제안입니다. 검토 후 사람이 직접 실행하세요.`, s: ST.sub }],
+      [{ v: `MAKUS NEXUS AIX ${S.VERSION} · 작성 ${stamp(now)} · 이 파일의 명령은 수집 결과로 만든 제안입니다. 검토 후 사람이 직접 실행하세요.`, s: ST.sub }],
       [],
       [B('판정'), { v: verdict[0], s: verdict[1] }],
       [B('서버'), A.hosts.map((h) => h.name + (h.role === 'vios' ? '(VIOS)' : '')).join(', ')],
@@ -277,7 +277,7 @@
       [7, 12, 40, 90], ['단계', '호스트', '작업', '되돌리는 방법'], rbk));
 
     // 9. 사후점검
-    sheets.push(table('사후점검', '사후 점검 체크리스트', '작업 후 다시 수집해 sanmig "사후 검증"으로 완료 보고서를 만드세요.', [5, 90, 12, 14, 30], ['#', '항목', '결과', '확인자', '메모'], ck(P.post),
+    sheets.push(table('사후점검', '사후 점검 체크리스트', '작업 후 다시 수집해 MAKUS NEXUS AIX "사후 검증"으로 완료 보고서를 만드세요.', [5, 90, 12, 14, 30], ['#', '항목', '결과', '확인자', '메모'], ck(P.post),
       { lists: P.post.length ? [{ ref: `C4:C${P.post.length + 3}`, items: ['확인', '해당없음', '문제'] }] : [] }));
     return sheets;
   };
@@ -292,7 +292,7 @@
     const sheets = [];
     const sum = [
       [{ v: title, s: ST.title }],
-      [{ v: `sanmig ${S.VERSION} · 작성 ${stamp(now)} · 이관 전·후 collect.sh 결과를 비교한 보고서입니다.`, s: ST.sub }],
+      [{ v: `MAKUS NEXUS AIX ${S.VERSION} · 작성 ${stamp(now)} · 이관 전·후 collect.sh 결과를 비교한 보고서입니다.`, s: ST.sub }],
       [],
       [B('판정'), { v: vt[0], s: vt[1] }],
       [B('서버'), V.A0.hosts.map((h) => h.name).join(', ')],

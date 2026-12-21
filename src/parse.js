@@ -1,4 +1,4 @@
-// sanmig parse: collector bundles (or messy terminal pastes) -> host inventories.
+// MAKUS NEXUS AIX parse: collector bundles (or messy terminal pastes) -> host inventories.
 (function (G) {
   'use strict';
   const S = G.SANMIG;
@@ -38,14 +38,14 @@
       hosts.push(cur);
     };
     for (const line of text.split('\n')) {
-      let m = /^\s*#@sanmig\s+host\s+(\S+)(.*)$/.exec(line);
+      let m = /^\s*#@(?:sanmig|nxaix)\s+host\s+(\S+)(.*)$/.exec(line);
       if (m) {
         const meta = {};
         m[2].replace(/(\w+)=(\S+)/g, (_, k, v) => { meta[k] = v; });
         newHost(m[1], meta.role, meta, false);
         continue;
       }
-      m = /^\s*#@sanmig\s+cmd:\s*(.*)$/.exec(line);
+      m = /^\s*#@(?:sanmig|nxaix)\s+cmd:\s*(.*)$/.exec(line);
       if (m) {
         flush();
         if (!cur) newHost('', '', {}, false);
@@ -53,8 +53,8 @@
         if (k) { key = k.key; arg = k.arg; } else { key = '?'; arg = m[1]; }
         continue;
       }
-      if (/^\s*#@sanmig\s+(end|done)\b/.test(line)) { flush(); continue; }
-      if (/^\s*#@sanmig\b/.test(line)) continue;
+      if (/^\s*#@(?:sanmig|nxaix)\s+(end|done)\b/.test(line)) { flush(); continue; }
+      if (/^\s*#@(?:sanmig|nxaix)\b/.test(line)) continue;
       m = PROMPT.exec(line);
       if (m) {
         const k = S.cmdKey(m[3]);
@@ -739,7 +739,7 @@
     const list = typeof inputs === 'string' ? [{ name: '', text: inputs }] : inputs;
     const out = [];
     for (const inp of list) {
-      const fb = (inp.name || '').replace(/\.[^.]*$/, '').replace(/^sanmig_/, '').replace(/_\d{8,}$/, '') || 'host';
+      const fb = (inp.name || '').replace(/\.[^.]*$/, '').replace(/^(?:sanmig|nxaix)_/, '').replace(/_\d{8,}$/, '') || 'host';
       for (const raw of S.splitBundles(inp.text, fb)) out.push(S.buildHost(raw));
     }
     // same host pasted twice: keep the later one

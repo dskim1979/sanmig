@@ -4,4 +4,5 @@ node_modules/
 Thumbs.db
 ~$*
 # 수집 결과(실제 서버 정보)는 올리지 않습니다
+nxaix_*.txt
 sanmig_*.txt

@@ -1,21 +1,21 @@
-# sanmig 안전성 근거 자료 (2026-12-07 기준)
+# MAKUS NEXUS AIX 안전성 근거 자료 (2026-12-07 기준)
 
 변경 승인과 검토에 쓰기 위한 자료입니다. 서버 이름, IP, LUN 일련번호 같은 실제 식별 정보는 적지 않았습니다.
 
 ## 1. 이 문서의 범위
 
-sanmig는 사내에서 만든 도구입니다. IBM이나 스토리지 제조사가 sanmig 자체를 인증한 것은 아닙니다.
+MAKUS NEXUS AIX는 사내에서 만든 도구입니다. IBM이나 스토리지 제조사가 MAKUS NEXUS AIX 자체를 인증한 것은 아닙니다.
 이관의 안전성은 아래 세 가지로 뒷받침합니다.
 
-1. **방법이 IBM 공식 절차입니다.** sanmig가 새로 만든 방법은 없습니다. IBM 문서에 있는 표준 명령과 순서를 서버 구성에 맞게 채워 줄 뿐입니다. (2장)
+1. **방법이 IBM 공식 절차입니다.** MAKUS NEXUS AIX가 새로 만든 방법은 없습니다. IBM 문서에 있는 표준 명령과 순서를 서버 구성에 맞게 채워 줄 뿐입니다. (2장)
 2. **도구가 서버를 바꾸지 않습니다.** 수집은 조회만 하고, 명령 실행은 사람이 단계별로 확인하며 합니다. 기존 LUN은 끝까지 남겨 되돌릴 수 있습니다. (3장)
 3. **실제 장비로 시험했습니다.** 개발 서버에서 이관 5건을 해 보고 데이터 체크섬과 사후 검증으로 확인했습니다. (4장, [verification.md](verification.md))
 
-IBM이나 스토리지 제조사의 공식 확인이 꼭 필요하면, sanmig가 만든 해당 서버의 런북을 IBM 지원 케이스로 올려 검토를 받는 방법이 있습니다. (6장)
+IBM이나 스토리지 제조사의 공식 확인이 꼭 필요하면, MAKUS NEXUS AIX가 만든 해당 서버의 런북을 IBM 지원 케이스로 올려 검토를 받는 방법이 있습니다. (6장)
 
 ## 2. 절차별 IBM 공식 근거
 
-| 이관 대상 | sanmig 런북의 핵심 명령 | IBM 공식 자료 |
+| 이관 대상 | MAKUS NEXUS AIX 런북의 핵심 명령 | IBM 공식 자료 |
 |---|---|---|
 | 일반 VG (LVM) | `extendvg` → `mirrorvg` → `syncvg` → `unmirrorvg`(기존 디스크) → `reducevg` | IBM Support: [Steps of replacing an AIX disk with another new disk in VG](https://www.ibm.com/support/pages/steps-replacing-aix%C2%AE-disk-another-new-disk-vg)<br>IBM Redbooks SG24-8470: [Block Storage Migration in Open Environments](https://www.redbooks.ibm.com/abstracts/sg248470.html) ("Host-based migrations in AIX" 장, mirrorvg 방식)<br>IBM developerWorks: [Using the AIX Logical Volume Manager to perform SAN storage migrations](https://public.dhe.ibm.com/software/dw/aix/au-aixstorage-pdf.pdf) |
 | rootvg | 위와 같고 `bosboot -ad`, `bootlist -m normal` 추가 | IBM Support: [Mirroring the rootvg Volume Group for AIX](https://www.ibm.com/support/pages/mirroring-rootvg-volume-group-aix)<br>IBM Support: [Migrating backend storage for AIX client's rootvg on vSCSI MPIO disk using existing vhosts](https://www-01.ibm.com/support/docview.wss?uid=isg3T1022612) |
@@ -23,15 +23,15 @@ IBM이나 스토리지 제조사의 공식 확인이 꼭 필요하면, sanmig가
 | GPFS (Storage Scale) | `mmcrnsd` → `mmadddisk` → `mmchdisk … empty` → `mmrestripefs -r` → `mmdeldisk` → `mmdelnsd` | IBM Docs: [Deleting disks from a file system](https://www.ibm.com/docs/en/storage-scale/5.0.5?topic=disks-deleting-from-file-system)<br>IBM Docs: [mmrestripefs command](https://www.ibm.com/docs/en/storage-scale/5.2.2?topic=reference-mmrestripefs-command)<br>IBM Docs: [Storage Scale command reference](https://www.ibm.com/docs/en/storage-scale/5.2.0?topic=command-reference) |
 | PowerHA 공유 VG | C-SPOC(`cli_mirrorvg` 등)로 미러 후 기존 디스크 제거 | IBM Support: [13 steps to migrate PowerHA shared volume groups to new storage](https://www.ibm.com/support/pages/13-steps-migrate-powerha-shared-volume-groups-new-storage-while-keeping-copy-old-disks)<br>IBM Support: [Storage Migration for PowerHA SystemMirror for AIX Environments](https://www.ibm.com/support/pages/storage-migration-powerha-systemmirror-aix-environments)<br>IBM Docs: [cli_mirrorvg command](https://www.ibm.com/docs/SSPHQG_7.2/command/cli_mirrorvg.htm) |
 
-IBM 자료와 sanmig 런북이 똑같이 지키는 주의 사항:
+IBM 자료와 MAKUS NEXUS AIX 런북이 똑같이 지키는 주의 사항:
 
 - 미러 동기화가 끝난 것(STALE 0, PPs = LPs × 2)을 확인한 뒤에 기존 쪽 미러를 끊습니다.
 - `unmirrorvg`에는 **기존** 디스크를 지정합니다.
 - rootvg는 미러 후 새 디스크에 `bosboot`를 하고 `bootlist`를 바꿉니다.
-- GPFS는 복제 수보다 failure group이 적으면 `mmrestripefs -r` 전에 멈춥니다. sanmig 런북에는 이 경우를 설명하는 주석이 있습니다.
+- GPFS는 복제 수보다 failure group이 적으면 `mmrestripefs -r` 전에 멈춥니다. MAKUS NEXUS AIX 런북에는 이 경우를 설명하는 주석이 있습니다.
 - PowerHA 공유 VG는 C-SPOC로 바꿔서 모든 노드의 정의를 맞춥니다.
 
-IBM 자료 중 일부는 예전 버전 기준입니다. sanmig의 명령은 AIX 7.2/7.3, VIOS 3.x, Storage Scale 5.x 기준으로 맞췄고, AIX 7.2 TL5, VIOS 3.1.2, Scale 5.0 실제 장비에서 실행해 확인했습니다.
+IBM 자료 중 일부는 예전 버전 기준입니다. MAKUS NEXUS AIX의 명령은 AIX 7.2/7.3, VIOS 3.x, Storage Scale 5.x 기준으로 맞췄고, AIX 7.2 TL5, VIOS 3.1.2, Scale 5.0 실제 장비에서 실행해 확인했습니다.
 
 ## 3. 도구 자체의 안전장치
 
@@ -72,10 +72,10 @@ IBM 자료 중 일부는 예전 버전 기준입니다. sanmig의 명령은 AIX 
 ## 6. 승인 요청 때 첨부할 자료
 
 1. 이 문서와 [verification.md](verification.md)
-2. 대상 서버의 sanmig 계획서: 위험 표, LUN 요청서, 런북 (엑셀 또는 HTML)
+2. 대상 서버의 MAKUS NEXUS AIX 계획서: 위험 표, LUN 요청서, 런북 (엑셀 또는 HTML)
 3. 백업 완료 기록
 4. (해당 시) 개발 서버 리허설 기록
-5. 작업 후 sanmig 완료 보고서(사후 검증)
+5. 작업 후 MAKUS NEXUS AIX 완료 보고서(사후 검증)
 
 제조사 확인이 필요하면 IBM 지원 케이스에 2번 런북을 첨부해 "이 순서로 스토리지 이관을 해도 되는지" 검토를 요청할 수 있습니다.
 신규 스토리지 제조사의 AIX 호스트 설정 권고(멀티패스 드라이버, 디스크 속성)도 함께 확인하면 좋습니다.

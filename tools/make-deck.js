@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// 케이스별 작업 절차 PPT (docs/sanmig-procedures.pptx) 생성기.
+// 케이스별 작업 절차 PPT (docs/nxaix-procedures.pptx) 생성기.
 // 프로젝트 자체는 외부 패키지가 없으므로, 이 스크립트를 돌릴 때만 pptxgenjs가 필요합니다:
 //   npm install --no-save pptxgenjs && node tools/make-deck.js
-// 명령 예시는 sanmig 엔진이 예제 환경(test/fixtures)에 대해 만든 런북에서 가져왔습니다.
+// 명령 예시는 MAKUS NEXUS AIX 엔진이 예제 환경(test/fixtures)에 대해 만든 런북에서 가져왔습니다.
 'use strict';
 const path = require('path');
 const pptxgen = require('pptxgenjs');
 
-const OUT = path.join(__dirname, '..', 'docs', 'sanmig-procedures.pptx');
+const OUT = path.join(__dirname, '..', 'docs', 'nxaix-procedures.pptx');
 const THEME = {
-  name: 'sanmig',
+  name: 'MAKUS NEXUS AIX',
   headFontFace: '맑은 고딕',
   bodyFontFace: '맑은 고딕',
   colors: {
@@ -26,7 +26,7 @@ pres.layout = 'LAYOUT_WIDE'; // 13.33 x 7.5 in
 pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
 pres.title = 'SAN 스토리지 이관 케이스별 작업 절차';
 pres.subject = 'AIX / VIOS / GPFS / Oracle / PowerHA SAN 스토리지 이관 절차';
-pres.author = 'sanmig';
+pres.author = 'MAKUS NEXUS AIX';
 const C = pres.SchemeColor;
 const SH = pres.ShapeType;
 const W = 13.333, MX = 0.6, CW = W - 2 * MX;
@@ -47,7 +47,7 @@ pres.defineSlideMaster({
   objects: [
     { placeholder: { options: { name: 'title', type: 'title', x: MX, y: 0.35, w: 10.0, h: 0.75, fontSize: 30, bold: true, color: C.text1, valign: 'middle', margin: 0 }, text: '' } },
     { placeholder: { options: { name: 'msg', type: 'body', x: MX, y: 1.12, w: CW, h: 0.5, fontSize: 16, color: C.accent5, valign: 'top', margin: 0 }, text: '' } },
-    { text: { text: 'sanmig · SAN 스토리지 이관 작업 절차', options: { x: MX, y: 7.05, w: 6, h: 0.3, fontSize: 10, color: C.accent5, margin: 0 } } },
+    { text: { text: 'MAKUS NEXUS AIX · SAN 스토리지 이관 작업 절차', options: { x: MX, y: 7.05, w: 6, h: 0.3, fontSize: 10, color: C.accent5, margin: 0 } } },
   ],
   slideNumber: { x: 12.2, y: 7.05, w: 0.55, h: 0.3, fontSize: 10, color: C.accent5, align: 'right' },
 });
@@ -170,17 +170,17 @@ slideNo++;
 {
   const s = pres.addSlide({ masterName: 'DARK', sectionTitle: '개요' });
   s.addText('SAN 스토리지 이관\n케이스별 작업 절차', { placeholder: 'title' });
-  s.addText('AIX 7.x · VIOS 3.x · GPFS 5.x · Oracle(raw, ASM) · PowerHA\nsanmig 런북 기준 · 실제 명령은 sanmig가 서버별로 만들어 줍니다', { placeholder: 'sub' });
-  s.addNotes('이 자료는 AIX 환경의 SAN 스토리지 이관을 환경(케이스)별로 어떤 순서와 명령으로 진행하는지 정리한 것입니다. 명령 예시는 sanmig가 예제 환경에 대해 만든 런북에서 가져왔고, 실제 디스크 이름은 서버마다 다르므로 작업 때는 sanmig가 만든 런북을 쓰세요.');
+  s.addText('AIX 7.x · VIOS 3.x · GPFS 5.x · Oracle(raw, ASM) · PowerHA\nMAKUS NEXUS AIX 런북 기준 · 실제 명령은 MAKUS NEXUS AIX가 서버별로 만들어 줍니다', { placeholder: 'sub' });
+  s.addNotes('이 자료는 AIX 환경의 SAN 스토리지 이관을 환경(케이스)별로 어떤 순서와 명령으로 진행하는지 정리한 것입니다. 명령 예시는 MAKUS NEXUS AIX가 예제 환경에 대해 만든 런북에서 가져왔고, 실제 디스크 이름은 서버마다 다르므로 작업 때는 MAKUS NEXUS AIX가 만든 런북을 쓰세요.');
 }
 
-// 2. how sanmig fits
+// 2. how MAKUS NEXUS AIX fits
 {
   const s = content('개요', '작업 흐름: 수집에서 완료 보고서까지', '서버에서는 조회만 하고, 바꾸는 명령은 런북을 보고 사람이 직접 실행합니다',
     '전체 흐름입니다. collect.sh는 조회만 합니다. 신규 LUN이 매핑되기 전에도 계획과 LUN 요청서를 만들 수 있고, 매핑 후 다시 수집하면 런북의 디스크 이름이 확정됩니다.');
   const steps = [
     ['1', '수집', 'collect.sh를 모든 LPAR·VIOS·클러스터 노드에서 실행'],
-    ['2', '계획', 'sanmig에 결과를 넣어 분석, 계획, 위험, LUN 요청서'],
+    ['2', '계획', 'MAKUS NEXUS AIX에 결과를 넣어 분석, 계획, 위험, LUN 요청서'],
     ['3', 'LUN 할당', '스토리지 담당이 요청서대로 생성·조닝·매핑'],
     ['4', '런북 확정', 'cfgmgr 후 다시 수집 → 실제 디스크 이름으로'],
     ['5', '작업', '런북대로 단계마다 확인하며 실행'],
@@ -197,7 +197,7 @@ slideNo++;
   });
   s.addText([
     { text: '서버에서 실행하는 것: ', options: { bold: true, color: C.text1 } },
-    { text: 'ksh collect.sh > /tmp/sanmig_$(hostname).txt 2>&1', options: { fontFace: MONO, color: C.accent1 } },
+    { text: 'ksh collect.sh > /tmp/nxaix_$(hostname).txt 2>&1', options: { fontFace: MONO, color: C.accent1 } },
     { text: '   (VIOS는 padmin → oem_setup_env 후)', options: { color: C.accent5 } },
   ], { x: MX, y: 5.45, w: CW, h: 0.9, shape: SH.roundRect, rectRadius: 0.08, fill: { color: C.background2 }, fontSize: 15, valign: 'middle', margin: [0.1, 0.25, 0.1, 0.25], objectName: objName('collect') });
 }
@@ -228,7 +228,7 @@ slideNo++;
 
 // 4. case chooser
 {
-  const s = content('개요', '케이스 고르기', '디스크가 무엇으로 쓰이는지에 따라 방법이 정해집니다. sanmig가 자동으로 고릅니다',
+  const s = content('개요', '케이스 고르기', '디스크가 무엇으로 쓰이는지에 따라 방법이 정해집니다. MAKUS NEXUS AIX가 자동으로 고릅니다',
     '자기 환경이 어느 케이스인지 이 표로 찾습니다. 한 서버에 여러 케이스가 섞여 있으면(rootvg + 데이터 VG + ASM 등) 런북에 모두 들어갑니다. 다운타임이 꼭 필요한 것은 raw hdisk 복사와 비 CCR GPFS의 tiebreaker 교체뿐입니다.');
   const on = (t) => ({ text: t, options: { color: HEX.accent4, bold: true } });
   const off = (t) => ({ text: t, options: { color: HEX.accent3, bold: true } });
@@ -254,15 +254,15 @@ slideNo++;
 pres.addSection({ title: '공통 절차' });
 {
   const s = content('공통 절차', '1단계 사전 점검·백업', '아무것도 바꾸지 않는 단계입니다. 백업 파일은 서버 밖에 보관하세요',
-    '1단계는 상태 확인과 백업입니다. 오류 로그나 경로 문제가 있으면 이관 전에 먼저 해결합니다. 환경별 백업은 표와 같고, sanmig 런북 1단계에 서버별로 들어갑니다.');
+    '1단계는 상태 확인과 백업입니다. 오류 로그나 경로 문제가 있으면 이관 전에 먼저 해결합니다. 환경별 백업은 표와 같고, MAKUS NEXUS AIX 런북 1단계에 서버별로 들어갑니다.');
   table(s, [
     ['환경', '백업 명령'],
     ['LPAR rootvg', 'mksysb -i /backup/<host>.mksysb'],
     ['데이터 VG', 'savevg -r -i -f /backup/<host>_<vg>.savevg <vg>   (구조만)'],
-    ['VIOS', 'viosbr -backup -file sanmig_before\nbackupios -file /home/padmin/backup/<vios>.mksysb -mksysb'],
-    ['GPFS', 'mmbackupconfig <fs> -o /tmp/sanmig_<fs>.mmbackupconfig'],
-    ['Oracle ASM', 'su - grid -c "asmcmd md_backup /tmp/sanmig_asm_md.bkp -G DATA"'],
-    ['PowerHA', 'clmgr add snapshot sanmig_before'],
+    ['VIOS', 'viosbr -backup -file nxaix_before\nbackupios -file /home/padmin/backup/<vios>.mksysb -mksysb'],
+    ['GPFS', 'mmbackupconfig <fs> -o /tmp/nxaix_<fs>.mmbackupconfig'],
+    ['Oracle ASM', 'su - grid -c "asmcmd md_backup /tmp/nxaix_asm_md.bkp -G DATA"'],
+    ['PowerHA', 'clmgr add snapshot nxaix_before'],
   ].map((r, i) => (i ? [r[0], { text: r[1], options: { fontFace: MONO, fontSize: 12, fill: { color: i % 2 ? HEX.lt1 : HEX.lt2 } } }] : r)), MX, 1.8, 8.0, [1.9, 6.1], { fontSize: 14 });
   card(s, '상태 점검 (문제가 있으면 먼저 해결)', [
     'errpt에 디스크·FC PERM 오류 없음',
@@ -274,7 +274,7 @@ pres.addSection({ title: '공통 절차' });
 }
 {
   const s = content('공통 절차', '2단계 신규 LUN 할당·인식', '공유 LUN은 모든 노드에 같은 LUN으로, 크기는 기존 이상으로 매핑합니다',
-    '스토리지 담당에게는 sanmig의 LUN 요청서를 그대로 전달합니다. 서버에서는 cfgmgr 후 일련번호로 새 LUN을 확인하고, 아직 아무도 쓰지 않는 디스크이므로 속성을 바로 바꿀 수 있습니다.');
+    '스토리지 담당에게는 MAKUS NEXUS AIX의 LUN 요청서를 그대로 전달합니다. 서버에서는 cfgmgr 후 일련번호로 새 LUN을 확인하고, 아직 아무도 쓰지 않는 디스크이므로 속성을 바로 바꿀 수 있습니다.');
   code(s, [
     'cfgmgr                     # VIOS는 cfgdev',
     'lspv | grep -w None        # 새 디스크',
@@ -322,7 +322,7 @@ caseSlide({
   ],
   check: ['STALE PPs: 0', 'lsvg -p datavg에 신규 디스크만', 'lsvg -l datavg 모든 LV open/syncd', 'PV당 PP 한도 초과면 chvg -t 먼저 (런북에 포함)'],
   rollback: ['3단계 중: unmirrorvg datavg hdisk5 → reducevg datavg hdisk5', '4단계 후: 기존 LUN 재매핑 → 다시 mirrorvg'],
-  notes: '가장 기본 절차입니다. mirrorvg -s로 미러만 만들고 syncvg를 병렬(-P 8)로 돌립니다. VG가 이미 두 벌 미러라 세 번째 사본을 못 만들면 sanmig는 migratepv 방식을 고릅니다. 일반(비 scalable) VG는 PV당 PP 한도에 걸리면 chvg -t로 먼저 늘립니다.',
+  notes: '가장 기본 절차입니다. mirrorvg -s로 미러만 만들고 syncvg를 병렬(-P 8)로 돌립니다. VG가 이미 두 벌 미러라 세 번째 사본을 못 만들면 MAKUS NEXUS AIX는 migratepv 방식을 고릅니다. 일반(비 scalable) VG는 PV당 PP 한도에 걸리면 chvg -t로 먼저 늘립니다.',
 });
 caseSlide({
   title: '케이스 2. rootvg', mode: 'online',
@@ -392,7 +392,7 @@ caseSlide({
   ],
   check: ['mmlsconfig tiebreakerDisks = 신규 NSD', '모든 노드 active', 'tiebreaker 개수(1 또는 3)는 기존과 같게'],
   rollback: ['기존 NSD 삭제 전: mmchconfig tiebreakerDisks="tb01"'],
-  notes: 'tiebreaker 디스크 교체입니다. CCR 저장소를 쓰는 GPFS 5.x 클러스터는 온라인으로 바꿀 수 있고, 서버 기반 저장소면 mmshutdown -a가 필요해 다운타임이 생깁니다. sanmig는 mmlscluster 결과로 이를 구분해 런북에 반영합니다.',
+  notes: 'tiebreaker 디스크 교체입니다. CCR 저장소를 쓰는 GPFS 5.x 클러스터는 온라인으로 바꿀 수 있고, 서버 기반 저장소면 mmshutdown -a가 필요해 다운타임이 생깁니다. MAKUS NEXUS AIX는 mmlscluster 결과로 이를 구분해 런북에 반영합니다.',
 });
 caseSlide({
   title: '케이스 5. Oracle raw LV', mode: 'online',
@@ -483,7 +483,7 @@ caseSlide({
   ],
   check: ['대기 노드 lspv에 신규 디스크가 appvg로', 'clmgr verify 오류 없음', '가능하면 페일오버 시험'],
   rollback: ['cli_unmirrorvg appvg hdisk4 → cli_reducevg', '일반 extendvg/mirrorvg 금지 (ODM 불일치)'],
-  notes: '노드마다 hdisk 번호가 다를 수 있으므로 PVID로 같은 디스크인지 확인합니다. sanmig는 노드별 이름을 일련번호로 맞춰 줍니다. 일반 LVM 명령으로 바꾸면 대기 노드 ODM이 달라져 페일오버 때 VG를 못 올릴 수 있습니다.',
+  notes: '노드마다 hdisk 번호가 다를 수 있으므로 PVID로 같은 디스크인지 확인합니다. MAKUS NEXUS AIX는 노드별 이름을 일련번호로 맞춰 줍니다. 일반 LVM 명령으로 바꾸면 대기 노드 ODM이 달라져 페일오버 때 VG를 못 올릴 수 있습니다.',
 });
 caseSlide({
   title: '케이스 9. PowerHA CAA 저장소 디스크', mode: 'online',
@@ -552,7 +552,7 @@ caseSlide({
   flow: ['viosbr·backupios', 'extendvg -f', 'mirrorios -defer', 'unmirrorios', 'reducevg', 'bootlist·bosboot'],
   code: [
     '# padmin',
-    'viosbr -backup -file sanmig_before',
+    'viosbr -backup -file nxaix_before',
     'backupios -file /home/padmin/backup/vios2.mksysb -mksysb',
     'extendvg -f rootvg hdisk5',
     'mirrorios -defer -f hdisk5',
@@ -589,7 +589,7 @@ caseSlide({
   ],
   check: ['WWPN 쌍 두 개 모두 조닝·매핑', 'lspath 모든 경로 Enabled', 'LPM 대상이면 이동 시험'],
   rollback: ['케이스 1·2와 같음'],
-  notes: 'NPIV는 LPAR에 가상 FC 포트 WWPN이 두 개씩 있습니다. 두 번째는 LPM(라이브 파티션 이동) 때 쓰이므로 둘 다 조닝하지 않으면 LPM이 실패합니다. sanmig LUN 요청서에 LPAR별 WWPN이 들어갑니다.',
+  notes: 'NPIV는 LPAR에 가상 FC 포트 WWPN이 두 개씩 있습니다. 두 번째는 LPM(라이브 파티션 이동) 때 쓰이므로 둘 다 조닝하지 않으면 LPM이 실패합니다. MAKUS NEXUS AIX LUN 요청서에 LPAR별 WWPN이 들어갑니다.',
 });
 caseSlide({
   title: '케이스 13. SDDPCM → AIXPCM 전환', mode: 'option',
@@ -634,7 +634,7 @@ pres.addSection({ title: '마무리' });
   });
 }
 {
-  const s = content('마무리', '5단계 사후 확인과 완료 보고서', '작업 후 다시 수집해 sanmig 사후 검증에 넣으면 아래 항목을 자동으로 비교합니다',
+  const s = content('마무리', '5단계 사후 확인과 완료 보고서', '작업 후 다시 수집해 MAKUS NEXUS AIX 사후 검증에 넣으면 아래 항목을 자동으로 비교합니다',
     '완료 확인은 사람이 눈으로 보는 대신 이관 전후 수집 결과를 비교합니다. 실패 항목이 하나라도 있으면 완료 보고서 판정이 실패로 나옵니다.');
   const cards = [
     ['디스크', ['기존 스토리지 디스크 없음', 'Defined·Missing 없음', '모든 경로 Enabled']],
@@ -648,7 +648,7 @@ pres.addSection({ title: '마무리' });
   cards.forEach(([t, it], i) => card(s, t, it, MX + (i % 3) * (cw + 0.3), 1.85 + Math.floor(i / 3) * (chh + 0.25), cw, chh, 'check'));
 }
 {
-  const s = content('마무리', '위험 요소와 대응', 'sanmig 계획서의 "위험" 표에 서버별로 나옵니다. 높음은 진행 전에 해결합니다',
+  const s = content('마무리', '위험 요소와 대응', 'MAKUS NEXUS AIX 계획서의 "위험" 표에 서버별로 나옵니다. 높음은 진행 전에 해결합니다',
     '자주 나오는 위험과 대응입니다. 특히 공유 디스크의 reserve_policy와 벤더 ODM 누락은 작업 중 장애로 이어지므로 2단계에서 반드시 확인합니다.');
   const hi = (t) => ({ text: t, options: { bold: true, color: HEX.accent3 } });
   const mid = (t) => ({ text: t, options: { bold: true, color: HEX.accent2 } });

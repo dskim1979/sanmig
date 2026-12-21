@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>예제 2: GPFS 2노드 클러스터, Hitachi → Pure</title><meta name="description" content="AIX SAN 스토리지 이관 분석·계획·런북"><meta name="generator" content="sanmig 1.0.0"><style>
+<title>예제 2: GPFS 2노드 클러스터, Hitachi → Pure</title><meta name="description" content="AIX SAN 스토리지 이관 분석·계획·런북"><meta name="generator" content="MAKUS NEXUS AIX 1.1.0"><style>
 :root{--bg:#f6f6f3;--fg:#1c1c1a;--mut:#6b6b65;--card:#fff;--line:#e2e1dc;--soft:#efeee9;--code:#f3f2ee;
 --acc:#2f6fb3;--acc2:#9bbbe0;--ok:#25734a;--okbg:#e7f4ec;--warn:#a1620b;--warnbg:#fbf1df;--bad:#b23a2a;--badbg:#fbe9e6}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#161615;--fg:#ecebe6;--mut:#9b9a94;--card:#1f1f1d;--line:#34332f;--soft:#2a2a27;--code:#262623;
@@ -62,7 +62,7 @@ footer{margin-top:36px;color:var(--mut);font-size:12px;border-top:1px solid var(
 @media (max-width:640px){body{padding:16px 16px 40px}.sign{grid-template-columns:1fr}}
 @media print{body{background:#fff;padding:0;font-size:12px}nav.top,.tools,.copy{display:none}.step,.card,.kpi,.verdict,tr{break-inside:avoid}h2{break-after:avoid}details>*{display:block}details:not([open])>summary~*{display:block}pre.cmd{white-space:pre-wrap}}
 </style></head>
-<body data-id="plan-gpfsn1-gpfsn2"><main><header><div class="mut small">sanmig 1.0.0 · AIX SAN 스토리지 이관 계획서 · 2026-12-01 10:00</div><h1>예제 2: GPFS 2노드 클러스터, Hitachi → Pure</h1>
+<body data-id="plan-gpfsn1-gpfsn2"><main><header><div class="mut small">MAKUS NEXUS AIX 1.1.0 · AIX SAN 스토리지 이관 계획서 · 2026-12-01 10:00</div><h1>예제 2: GPFS 2노드 클러스터, Hitachi → Pure</h1>
 <div class="mut">gpfsn1, gpfsn2</div></header>
 <nav class="top"><a href="#sum">요약</a><a href="#ana">분석</a><a href="#plan">이관 계획</a><a href="#lun">LUN 요청서</a><a href="#risk">위험 요소</a><a href="#pre">사전 점검</a><a href="#run">런북</a><a href="#rb">되돌리기</a><a href="#post">사후 점검</a></nav>
 <h2 id="sum">요약</h2><section class="verdict bad"><div class="t">진행 전에 해결할 항목이 1건 있습니다</div><ul><li>기존 스토리지: Hitachi VSP → 신규 스토리지: Pure FlashArray</li><li>모든 대상을 업무 중(온라인)에 옮길 수 있습니다. 재부팅 시험·드라이버 전환 같은 선택 작업만 정비 창이 필요합니다.</li><li>신규 LUN 7/7개 짝이 정해졌습니다.</li><li>[높음] gpfsn2: 신규 디스크 7개가 &quot;Other FC SCSI Disk&quot;로 인식됨 — 벤더 ODM 미설치 (hdisk9, hdisk10, hdisk11, hdisk12, hdisk13, hdisk14, hdisk15; reserve single_path, queue_depth 8)</li></ul></section>
@@ -182,8 +182,8 @@ footer{margin-top:36px;color:var(--mut);font-size:12px;border-top:1px solid var(
 <div class="phase" data-phase="1"><div class="pt">1단계. 사전 점검·백업</div><div class="pd">아무것도 바꾸지 않는 단계입니다. 현재 상태를 확인하고 백업합니다.</div></div>
 <div class="step" data-host="gpfsn1" data-phase="1" data-no="1-1" data-runas="root">
 <div class="h"><span class="no">1-1</span><span class="title">구성 백업</span><span class="who">gpfsn1 · root</span></div>
-<div class="why">문제가 생기면 이 백업으로 되돌립니다. 백업 파일이 서버 밖에 저장됐는지 확인하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">mmbackupconfig gpfs01 -o /tmp/sanmig_gpfs01.mmbackupconfig
-mmbackupconfig gpfs02 -o /tmp/sanmig_gpfs02.mmbackupconfig</pre></div>
+<div class="why">문제가 생기면 이 백업으로 되돌립니다. 백업 파일이 서버 밖에 저장됐는지 확인하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">mmbackupconfig gpfs01 -o /tmp/nxaix_gpfs01.mmbackupconfig
+mmbackupconfig gpfs02 -o /tmp/nxaix_gpfs02.mmbackupconfig</pre></div>
 
 </div>
 <div class="step" data-host="gpfsn1" data-phase="1" data-no="1-2" data-runas="root">
@@ -290,19 +290,19 @@ lsattr -El hdisk14 -a reserve_policy -a queue_depth -a algorithm</pre></div>
 <span class="c"># hdisk14: 위 값을 원래 값으로 다시 chdev (디스크를 쓰기 전이므로 바로 적용)</span></pre></div></details></div>
 <div class="step" data-host="gpfsn1" data-phase="2" data-no="2-6" data-runas="root">
 <div class="h"><span class="no">2-6</span><span class="title">GPFS 신규 NSD 생성 (tiebreaker)</span><span class="who">gpfsn1 · root</span></div>
-<div class="why">기존 NSD의 서버 목록·용도·failure group·pool을 그대로 복사한 스탠자 파일로 NSD를 만듭니다. 모든 노드에서 신규 LUN이 보이고 reserve_policy=no_reserve인 상태여야 합니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">cat &gt; /tmp/sanmig_tb_nsd.stanza &lt;&lt;&#39;EOF&#39;
+<div class="why">기존 NSD의 서버 목록·용도·failure group·pool을 그대로 복사한 스탠자 파일로 NSD를 만듭니다. 모든 노드에서 신규 LUN이 보이고 reserve_policy=no_reserve인 상태여야 합니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">cat &gt; /tmp/nxaix_tb_nsd.stanza &lt;&lt;&#39;EOF&#39;
 %nsd: device=/dev/hdisk14
   nsd=tb_n01
   servers=gpfsn1,gpfsn2
 
 EOF
-mmcrnsd -F /tmp/sanmig_tb_nsd.stanza -v yes
+mmcrnsd -F /tmp/nxaix_tb_nsd.stanza -v yes
 mmlsnsd -X | grep -E &quot;tb_n01&quot;</pre></div>
 <div class="small"><b>확인</b><ul><li>신규 NSD가 모든 노드에서 올바른 hdisk로 매핑됨 (mmlsnsd -X)</li><li>파일시스템 열에 (free disk)로 표시</li></ul></div>
 <details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">mmdelnsd &quot;tb_n01&quot;</pre></div></details></div>
 <div class="step" data-host="gpfsn1" data-phase="2" data-no="2-7" data-runas="root">
 <div class="h"><span class="no">2-7</span><span class="title">GPFS 신규 NSD 생성 (gpfs01)</span><span class="who">gpfsn1 · root</span></div>
-<div class="why">기존 NSD의 서버 목록·용도·failure group·pool을 그대로 복사한 스탠자 파일로 NSD를 만듭니다. 모든 노드에서 신규 LUN이 보이고 reserve_policy=no_reserve인 상태여야 합니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">cat &gt; /tmp/sanmig_gpfs01_nsd.stanza &lt;&lt;&#39;EOF&#39;
+<div class="why">기존 NSD의 서버 목록·용도·failure group·pool을 그대로 복사한 스탠자 파일로 NSD를 만듭니다. 모든 노드에서 신규 LUN이 보이고 reserve_policy=no_reserve인 상태여야 합니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">cat &gt; /tmp/nxaix_gpfs01_nsd.stanza &lt;&lt;&#39;EOF&#39;
 %nsd: device=/dev/hdisk8
   nsd=gpfs01_n01
   servers=gpfsn1,gpfsn2
@@ -332,13 +332,13 @@ mmlsnsd -X | grep -E &quot;tb_n01&quot;</pre></div>
   pool=system
 
 EOF
-mmcrnsd -F /tmp/sanmig_gpfs01_nsd.stanza -v yes
+mmcrnsd -F /tmp/nxaix_gpfs01_nsd.stanza -v yes
 mmlsnsd -X | grep -E &quot;gpfs01_n01|gpfs01_n02|gpfs01_n03|gpfs01_n04&quot;</pre></div>
 <div class="small"><b>확인</b><ul><li>신규 NSD가 모든 노드에서 올바른 hdisk로 매핑됨 (mmlsnsd -X)</li><li>파일시스템 열에 (free disk)로 표시</li></ul></div>
 <details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">mmdelnsd &quot;gpfs01_n01;gpfs01_n02;gpfs01_n03;gpfs01_n04&quot;</pre></div></details></div>
 <div class="step" data-host="gpfsn1" data-phase="2" data-no="2-8" data-runas="root">
 <div class="h"><span class="no">2-8</span><span class="title">GPFS 신규 NSD 생성 (gpfs02)</span><span class="who">gpfsn1 · root</span></div>
-<div class="why">기존 NSD의 서버 목록·용도·failure group·pool을 그대로 복사한 스탠자 파일로 NSD를 만듭니다. 모든 노드에서 신규 LUN이 보이고 reserve_policy=no_reserve인 상태여야 합니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">cat &gt; /tmp/sanmig_gpfs02_nsd.stanza &lt;&lt;&#39;EOF&#39;
+<div class="why">기존 NSD의 서버 목록·용도·failure group·pool을 그대로 복사한 스탠자 파일로 NSD를 만듭니다. 모든 노드에서 신규 LUN이 보이고 reserve_policy=no_reserve인 상태여야 합니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">cat &gt; /tmp/nxaix_gpfs02_nsd.stanza &lt;&lt;&#39;EOF&#39;
 %nsd: device=/dev/hdisk12
   nsd=gpfs02_n01
   servers=gpfsn1,gpfsn2
@@ -354,7 +354,7 @@ mmlsnsd -X | grep -E &quot;gpfs01_n01|gpfs01_n02|gpfs01_n03|gpfs01_n04&quot;</pr
   pool=system
 
 EOF
-mmcrnsd -F /tmp/sanmig_gpfs02_nsd.stanza -v yes
+mmcrnsd -F /tmp/nxaix_gpfs02_nsd.stanza -v yes
 mmlsnsd -X | grep -E &quot;gpfs02_n01|gpfs02_n02&quot;</pre></div>
 <div class="small"><b>확인</b><ul><li>신규 NSD가 모든 노드에서 올바른 hdisk로 매핑됨 (mmlsnsd -X)</li><li>파일시스템 열에 (free disk)로 표시</li></ul></div>
 <details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">mmdelnsd &quot;gpfs02_n01;gpfs02_n02&quot;</pre></div></details></div>
@@ -368,7 +368,7 @@ mmgetstate -a</pre></div>
 <details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">mmchconfig tiebreakerDisks=&quot;tb01&quot;</pre></div></details></div>
 <div class="step" data-host="gpfsn1" data-phase="3" data-no="3-2" data-runas="root">
 <div class="h"><span class="no">3-2</span><span class="title">gpfs01: 신규 NSD 추가</span><span class="who">gpfsn1 · root</span></div>
-<div class="why">신규 NSD를 파일시스템에 넣습니다(업무 중 가능). failure group은 기존 디스크와 같게 했으므로 복제(replica) 배치도 유지됩니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">mmadddisk gpfs01 -F /tmp/sanmig_gpfs01_nsd.stanza -v yes
+<div class="why">신규 NSD를 파일시스템에 넣습니다(업무 중 가능). failure group은 기존 디스크와 같게 했으므로 복제(replica) 배치도 유지됩니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">mmadddisk gpfs01 -F /tmp/nxaix_gpfs01_nsd.stanza -v yes
 mmlsdisk gpfs01 -L
 mmdf gpfs01</pre></div>
 <div class="small"><b>확인</b><ul><li>mmlsdisk gpfs01 -L: 신규 NSD ready/up</li></ul></div>
@@ -376,7 +376,7 @@ mmdf gpfs01</pre></div>
 <div class="step" data-host="gpfsn1" data-phase="3" data-no="3-3" data-runas="root">
 <div class="h"><span class="no">3-3</span><span class="title">gpfs01: 기존 NSD 비우기 (데이터 이동)</span><span class="who">gpfsn1 · root</span></div>
 <div class="why">기존 NSD를 empty 상태로 바꿔 새 데이터가 쌓이지 않게 하고, mmrestripefs -r로 데이터를 신규 NSD로 옮깁니다. 중단돼도 다시 실행하면 이어서 진행합니다. 데이터 이동량은 최대 1.95 TB, 참고 시간 약 1.9시간. I/O 부하가 생기니 -N으로 작업 노드를 정하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">mmchdisk gpfs01 empty -d &quot;nsd01;nsd02;nsd03;nsd04&quot;
-nohup mmrestripefs gpfs01 -r -N gpfsn1,gpfsn2 &gt; /tmp/sanmig_restripe_gpfs01.log 2&gt;&amp;1 &amp;
+nohup mmrestripefs gpfs01 -r -N gpfsn1,gpfsn2 &gt; /tmp/nxaix_restripe_gpfs01.log 2&gt;&amp;1 &amp;
 mmlsdisk gpfs01 -L
 mmdf gpfs01<span class="c">   # 기존 NSD의 사용량이 0에 가까워지는지 확인</span>
 <span class="c"># 주의: gpfs01는 복제 2/1. &quot;6027-000 ... failure groups to 1&quot; 경고가 나오면 중단하고 신규 NSD의 failure group을 확인하세요</span></pre></div>
@@ -384,7 +384,7 @@ mmdf gpfs01<span class="c">   # 기존 NSD의 사용량이 0에 가까워지는�
 <details class="rb"><summary>되돌리기</summary><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd">mmchdisk gpfs01 start -d &quot;nsd01;nsd02;nsd03;nsd04&quot;<span class="c">   # 또는 resume; 기존 NSD를 다시 쓰게 함</span></pre></div></details></div>
 <div class="step" data-host="gpfsn1" data-phase="3" data-no="3-4" data-runas="root">
 <div class="h"><span class="no">3-4</span><span class="title">gpfs02: 신규 NSD 추가</span><span class="who">gpfsn1 · root</span></div>
-<div class="why">신규 NSD를 파일시스템에 넣습니다(업무 중 가능). failure group은 기존 디스크와 같게 했으므로 복제(replica) 배치도 유지됩니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">mmadddisk gpfs02 -F /tmp/sanmig_gpfs02_nsd.stanza -v yes
+<div class="why">신규 NSD를 파일시스템에 넣습니다(업무 중 가능). failure group은 기존 디스크와 같게 했으므로 복제(replica) 배치도 유지됩니다.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">mmadddisk gpfs02 -F /tmp/nxaix_gpfs02_nsd.stanza -v yes
 mmlsdisk gpfs02 -L
 mmdf gpfs02</pre></div>
 <div class="small"><b>확인</b><ul><li>mmlsdisk gpfs02 -L: 신규 NSD ready/up</li></ul></div>
@@ -392,7 +392,7 @@ mmdf gpfs02</pre></div>
 <div class="step" data-host="gpfsn1" data-phase="3" data-no="3-5" data-runas="root">
 <div class="h"><span class="no">3-5</span><span class="title">gpfs02: 기존 NSD 비우기 (데이터 이동)</span><span class="who">gpfsn1 · root</span></div>
 <div class="why">기존 NSD를 empty 상태로 바꿔 새 데이터가 쌓이지 않게 하고, mmrestripefs -r로 데이터를 신규 NSD로 옮깁니다. 중단돼도 다시 실행하면 이어서 진행합니다. 데이터 이동량은 최대 2 TB, 참고 시간 약 1.9시간. I/O 부하가 생기니 -N으로 작업 노드를 정하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">mmchdisk gpfs02 empty -d &quot;nsd05;nsd06&quot;
-nohup mmrestripefs gpfs02 -r -N gpfsn1,gpfsn2 &gt; /tmp/sanmig_restripe_gpfs02.log 2&gt;&amp;1 &amp;
+nohup mmrestripefs gpfs02 -r -N gpfsn1,gpfsn2 &gt; /tmp/nxaix_restripe_gpfs02.log 2&gt;&amp;1 &amp;
 mmlsdisk gpfs02 -L
 mmdf gpfs02<span class="c">   # 기존 NSD의 사용량이 0에 가까워지는지 확인</span>
 <span class="c"># &quot;6027-000 Attention: ... failure groups to 1 ... replication: 2&quot; 경고는 복제 1(-m 1 -r 1)이라 무시해도 됩니다</span></pre></div>
@@ -487,7 +487,7 @@ lspath | grep -v Enabled
 errpt | head</pre></div>
 <div class="small"><b>확인</b><ul><li>기존 디스크가 다시 생기지 않음</li><li>Defined/Missing/Failed 없음</li></ul></div>
 </div>
-<div class="phase" data-phase="5"><div class="pt">5단계. 사후 확인</div><div class="pd">결과를 확인하고 다시 수집해 sanmig 사후 검증으로 비교합니다.</div></div>
+<div class="phase" data-phase="5"><div class="pt">5단계. 사후 확인</div><div class="pd">결과를 확인하고 다시 수집해 MAKUS NEXUS AIX 사후 검증으로 비교합니다.</div></div>
 <div class="step" data-host="gpfsn1" data-phase="5" data-no="5-1" data-runas="root">
 <div class="h"><span class="no">5-1</span><span class="title">이관 결과 확인·재수집</span><span class="who">gpfsn1 · root</span></div>
 <div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">lspv
@@ -501,9 +501,9 @@ mmlsmount gpfs01 -L
 mmlsdisk gpfs02 -L
 mmlsmount gpfs02 -L
 
-<span class="c"># 다시 수집해서 sanmig &quot;사후 검증&quot; 탭에 넣으세요</span>
-ksh collect.sh &gt; /tmp/sanmig_gpfsn1_after.txt 2&gt;&amp;1</pre></div>
-<div class="small"><b>확인</b><ul><li>sanmig 사후 검증 결과 &quot;완료&quot;</li></ul></div>
+<span class="c"># 다시 수집해서 MAKUS NEXUS AIX &quot;사후 검증&quot; 탭에 넣으세요</span>
+ksh collect.sh &gt; /tmp/nxaix_gpfsn1_after.txt 2&gt;&amp;1</pre></div>
+<div class="small"><b>확인</b><ul><li>MAKUS NEXUS AIX 사후 검증 결과 &quot;완료&quot;</li></ul></div>
 </div>
 <div class="step" data-host="gpfsn2" data-phase="5" data-no="5-2" data-runas="root">
 <div class="h"><span class="no">5-2</span><span class="title">이관 결과 확인·재수집</span><span class="who">gpfsn2 · root</span></div>
@@ -514,14 +514,14 @@ bootlist -m normal -o
 df -g
 errpt | head
 
-<span class="c"># 다시 수집해서 sanmig &quot;사후 검증&quot; 탭에 넣으세요</span>
-ksh collect.sh &gt; /tmp/sanmig_gpfsn2_after.txt 2&gt;&amp;1</pre></div>
-<div class="small"><b>확인</b><ul><li>sanmig 사후 검증 결과 &quot;완료&quot;</li></ul></div>
+<span class="c"># 다시 수집해서 MAKUS NEXUS AIX &quot;사후 검증&quot; 탭에 넣으세요</span>
+ksh collect.sh &gt; /tmp/nxaix_gpfsn2_after.txt 2&gt;&amp;1</pre></div>
+<div class="small"><b>확인</b><ul><li>MAKUS NEXUS AIX 사후 검증 결과 &quot;완료&quot;</li></ul></div>
 </div>
 <h2 id="rb">되돌리기 계획</h2><p class="mut">3단계까지는 기존 LUN에 데이터가 그대로 있어 언제든 되돌릴 수 있습니다. 4단계에서 기존 사본을 지운 뒤에는 다시 미러하거나 백업에서 복구해야 하고, 스토리지에서 기존 LUN 매핑을 해제한 뒤에는 LUN을 다시 매핑해야 합니다. 그래서 기존 LUN은 보존 기간 동안 지우지 않기를 권합니다.</p>
 <div class="card"><table><tr><th>단계</th><th>호스트</th><th>작업</th><th>되돌리는 방법</th></tr><tr><td class="n">2-2</td><td class="small">gpfsn1</td><td class="small">신규 LUN 인식</td><td class="mono small">rmdev -dl &lt;신규 hdisk&gt;   # 잘못 매핑된 경우, 스토리지 매핑 해제 전에</td></tr><tr><td class="n">2-3</td><td class="small">gpfsn2</td><td class="small">신규 LUN 인식</td><td class="mono small">rmdev -dl &lt;신규 hdisk&gt;   # 잘못 매핑된 경우, 스토리지 매핑 해제 전에</td></tr><tr><td class="n">2-4</td><td class="small">gpfsn2</td><td class="small">스토리지 벤더 ODM 설치 (필수)</td><td class="mono small">installp -u &lt;ODM 패키지&gt;   # 신규 디스크를 쓰기 전이라면 가능</td></tr><tr><td class="n">2-5</td><td class="small">gpfsn2</td><td class="small">신규 디스크 속성 설정</td><td class="mono small"># hdisk15: 위 값을 원래 값으로 다시 chdev (디스크를 쓰기 전이므로 바로 적용)<br># hdisk9: 위 값을 원래 값으로 다시 chdev (디스크를 쓰기 전이므로 바로 적용)<br># hdisk10: 위 값을 원래 값으로 다시 chdev (디스크를 쓰기 전이므로 바로 적용)<br># hdisk11: 위 값을 원래 값으로 다시 chdev (디스크를 쓰기 전이므로 바로 적용)<br># hdisk12: 위 값을 원래 값으로 다시 chdev (디스크를 쓰기 전이므로 바로 적용)<br># hdisk13: 위 값을 원래 값으로 다시 chdev (디스크를 쓰기 전이므로 바로 적용)<br># hdisk14: 위 값을 원래 값으로 다시 chdev (디스크를 쓰기 전이므로 바로 적용)</td></tr><tr><td class="n">2-6</td><td class="small">gpfsn1</td><td class="small">GPFS 신규 NSD 생성 (tiebreaker)</td><td class="mono small">mmdelnsd &quot;tb_n01&quot;</td></tr><tr><td class="n">2-7</td><td class="small">gpfsn1</td><td class="small">GPFS 신규 NSD 생성 (gpfs01)</td><td class="mono small">mmdelnsd &quot;gpfs01_n01;gpfs01_n02;gpfs01_n03;gpfs01_n04&quot;</td></tr><tr><td class="n">2-8</td><td class="small">gpfsn1</td><td class="small">GPFS 신규 NSD 생성 (gpfs02)</td><td class="mono small">mmdelnsd &quot;gpfs02_n01;gpfs02_n02&quot;</td></tr><tr><td class="n">3-1</td><td class="small">gpfsn1</td><td class="small">GPFS tiebreaker 디스크 교체</td><td class="mono small">mmchconfig tiebreakerDisks=&quot;tb01&quot;</td></tr><tr><td class="n">3-2</td><td class="small">gpfsn1</td><td class="small">gpfs01: 신규 NSD 추가</td><td class="mono small">mmdeldisk gpfs01 &quot;gpfs01_n01;gpfs01_n02;gpfs01_n03;gpfs01_n04&quot;</td></tr><tr><td class="n">3-3</td><td class="small">gpfsn1</td><td class="small">gpfs01: 기존 NSD 비우기 (데이터 이동)</td><td class="mono small">mmchdisk gpfs01 start -d &quot;nsd01;nsd02;nsd03;nsd04&quot;   # 또는 resume; 기존 NSD를 다시 쓰게 함</td></tr><tr><td class="n">3-4</td><td class="small">gpfsn1</td><td class="small">gpfs02: 신규 NSD 추가</td><td class="mono small">mmdeldisk gpfs02 &quot;gpfs02_n01;gpfs02_n02&quot;</td></tr><tr><td class="n">3-5</td><td class="small">gpfsn1</td><td class="small">gpfs02: 기존 NSD 비우기 (데이터 이동)</td><td class="mono small">mmchdisk gpfs02 start -d &quot;nsd05;nsd06&quot;   # 또는 resume; 기존 NSD를 다시 쓰게 함</td></tr><tr><td class="n">4-1</td><td class="small">gpfsn1</td><td class="small">기존 tiebreaker NSD 삭제</td><td class="mono small"># 기존 hdisk로 mmcrnsd 다시 실행</td></tr><tr><td class="n">4-2</td><td class="small">gpfsn1</td><td class="small">gpfs01: 기존 NSD 삭제</td><td class="mono small"># mmdelnsd 전이라면: mmadddisk로 기존 NSD를 다시 추가 가능<br># mmdelnsd 후라면: 기존 hdisk로 mmcrnsd 후 mmadddisk</td></tr><tr><td class="n">4-3</td><td class="small">gpfsn1</td><td class="small">gpfs02: 기존 NSD 삭제</td><td class="mono small"># mmdelnsd 전이라면: mmadddisk로 기존 NSD를 다시 추가 가능<br># mmdelnsd 후라면: 기존 hdisk로 mmcrnsd 후 mmadddisk</td></tr><tr><td class="n">4-4</td><td class="small">gpfsn1</td><td class="small">기존 디스크 장치 제거</td><td class="mono small">cfgmgr   # 스토리지 매핑 해제 전이면 다시 인식</td></tr><tr><td class="n">4-5</td><td class="small">gpfsn2</td><td class="small">기존 디스크 장치 제거</td><td class="mono small">cfgmgr   # 스토리지 매핑 해제 전이면 다시 인식</td></tr><tr><td class="n">4-6</td><td class="small">스토리지/SAN</td><td class="small">기존 LUN 매핑 해제</td><td class="mono small">LUN을 지우기 전이면: 같은 LUN을 같은 호스트에 다시 매핑 → cfgmgr (VIOS는 cfgdev) → 위 4단계를 거꾸로 (extendvg/mirrorvg 등)</td></tr></table></div>
-<h2 id="post">사후 점검 체크리스트</h2><div class="card"><div class="check"><input type="checkbox" id="post1"><label for="post1">sanmig 사후 검증 결과가 &quot;완료&quot;다 (모든 VG/LV/FS/NSD/ASM 디스크가 신규 스토리지에 있음)</label></div><div class="check"><input type="checkbox" id="post2"><label for="post2">모든 파일시스템이 이전과 같은 크기로 마운트돼 있다</label></div><div class="check"><input type="checkbox" id="post3"><label for="post3">lspath에 Enabled가 아닌 경로가 없다</label></div><div class="check"><input type="checkbox" id="post4"><label for="post4">errpt에 이관 이후 새 디스크/FC 오류가 없다</label></div><div class="check"><input type="checkbox" id="post5"><label for="post5">업무 담당자가 애플리케이션 정상 동작을 확인했다</label></div><div class="check"><input type="checkbox" id="post6"><label for="post6">기존 LUN 매핑 해제 후 cfgmgr/cfgdev에서 기존 디스크가 다시 생기지 않는다</label></div><div class="check"><input type="checkbox" id="post7"><label for="post7">구성 문서(CMDB·디스크 목록)를 갱신했다</label></div><div class="check"><input type="checkbox" id="post8"><label for="post8">기존 LUN 보존 기간과 삭제 일정을 스토리지 담당자와 합의했다</label></div><div class="check"><input type="checkbox" id="post9"><label for="post9">GPFS: 모든 노드 마운트, mmlsdisk 신규 NSD만 ready/up, desc 위치 확인</label></div></div>
-<footer>sanmig 1.0.0 · 2026-12-01 10:00 · 이 보고서의 명령은 수집 결과를 바탕으로 만든 제안입니다. 현장 표준과 벤더 문서로 검토한 뒤 실행하세요.</footer></main><script>
+<h2 id="post">사후 점검 체크리스트</h2><div class="card"><div class="check"><input type="checkbox" id="post1"><label for="post1">MAKUS NEXUS AIX 사후 검증 결과가 &quot;완료&quot;다 (모든 VG/LV/FS/NSD/ASM 디스크가 신규 스토리지에 있음)</label></div><div class="check"><input type="checkbox" id="post2"><label for="post2">모든 파일시스템이 이전과 같은 크기로 마운트돼 있다</label></div><div class="check"><input type="checkbox" id="post3"><label for="post3">lspath에 Enabled가 아닌 경로가 없다</label></div><div class="check"><input type="checkbox" id="post4"><label for="post4">errpt에 이관 이후 새 디스크/FC 오류가 없다</label></div><div class="check"><input type="checkbox" id="post5"><label for="post5">업무 담당자가 애플리케이션 정상 동작을 확인했다</label></div><div class="check"><input type="checkbox" id="post6"><label for="post6">기존 LUN 매핑 해제 후 cfgmgr/cfgdev에서 기존 디스크가 다시 생기지 않는다</label></div><div class="check"><input type="checkbox" id="post7"><label for="post7">구성 문서(CMDB·디스크 목록)를 갱신했다</label></div><div class="check"><input type="checkbox" id="post8"><label for="post8">기존 LUN 보존 기간과 삭제 일정을 스토리지 담당자와 합의했다</label></div><div class="check"><input type="checkbox" id="post9"><label for="post9">GPFS: 모든 노드 마운트, mmlsdisk 신규 NSD만 ready/up, desc 위치 확인</label></div></div>
+<footer>MAKUS NEXUS AIX 1.1.0 · 2026-12-01 10:00 · 이 보고서의 명령은 수집 결과를 바탕으로 만든 제안입니다. 현장 표준과 벤더 문서로 검토한 뒤 실행하세요.</footer></main><script>
 (function(){
   var KEY='sanmig:'+(document.body.getAttribute('data-id')||'');
   function store(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
@@ -544,13 +544,13 @@ ksh collect.sh &gt; /tmp/sanmig_gpfsn2_after.txt 2&gt;&amp;1</pre></div>
   })}
   var dl=document.getElementById('dlhost');
   if(dl){dl.addEventListener('click',function(){
-    var v=hs?hs.value:'';var out=['#!/bin/ksh','# sanmig 런북'+(v?' - '+v:''),'# 이 파일은 참고용입니다. 한 번에 실행하지 말고 단계별로 확인하며 복사해 쓰세요.','echo "단계별로 확인하며 실행하세요"; exit 1',''];
+    var v=hs?hs.value:'';var out=['#!/bin/ksh','# MAKUS NEXUS AIX 런북'+(v?' - '+v:''),'# 이 파일은 참고용입니다. 한 번에 실행하지 말고 단계별로 확인하며 복사해 쓰세요.','echo "단계별로 확인하며 실행하세요"; exit 1',''];
     document.querySelectorAll('.step').forEach(function(s){if(v&&s.getAttribute('data-host')!==v)return;
       out.push('# ================================================================');
       out.push('# ['+s.getAttribute('data-no')+'] '+s.getAttribute('data-host')+' ('+s.getAttribute('data-runas')+') '+s.querySelector('.title').innerText);
       out.push('# ================================================================');
       s.querySelectorAll('pre.cmd.main').forEach(function(p){out.push(p.innerText)});out.push('')});
-    var b=new Blob([out.join('\n')],{type:'text/plain;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sanmig_runbook'+(v?'_'+v:'')+'.txt';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)
+    var b=new Blob([out.join('\n')],{type:'text/plain;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='nxaix_runbook'+(v?'_'+v:'')+'.txt';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)
   })}
   var ex=document.getElementById('expand');
   if(ex){ex.addEventListener('click',function(){var open=ex.getAttribute('data-open')!=='1';document.querySelectorAll('main details').forEach(function(d){d.open=open});ex.setAttribute('data-open',open?'1':'0');ex.textContent=open?'모두 접기':'모두 펼치기'})}

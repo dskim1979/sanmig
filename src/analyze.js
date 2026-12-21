@@ -1,4 +1,4 @@
-// sanmig analyze: link hosts (VIOS <-> clients, shared LUNs), decide old/new storage,
+// MAKUS NEXUS AIX analyze: link hosts (VIOS <-> clients, shared LUNs), decide old/new storage,
 // build migration units and pair every old LUN with a new LUN.
 (function (G) {
   'use strict';
