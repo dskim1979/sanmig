@@ -1,12 +1,13 @@
 // Simulates the Excel edition's button flow without Excel or a browser:
-//  1. VBA AppendText/InputBlocks: files → one line per cell with "### sanmig-file:" markers → <script type="text/plain"> blocks
+//  1. VBA AppendText/InputBlocks: files → one line per cell with "### nexus-aix-file:" markers → <script type="text/plain"> blocks
 //  2. the browser parsing run.html (text/plain script blocks are raw text up to "</script")
 //  3. engine + runner.js (from the workbook's hidden _engine sheet) with a tiny DOM shim
 //  4. base64 → .xlsx bytes
 'use strict';
 const vm = require('vm');
 
-const MARK = '### sanmig-file: ';
+const MARK = '### nexus-aix-file: ';
+const OLD_MARK = '### sanmig-file: '; // input sheets filled by sanmig 1.0.0
 const scriptSafe = (s) => s.split('</').join('<\\/').split('<!').join('<\\!');   // VBA ScriptSafe
 const htmlAttr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -25,14 +26,15 @@ function sheetRows(files) {
 function inputBlocks(rows, set) {
   let out = '', cur = '붙여넣기', buf = [];
   const flush = () => { if (buf.length) out += `<script type="text/plain" data-set="${set}" data-name="${htmlAttr(cur)}">${scriptSafe(buf.join('\n'))}</script>\n`; };
-  for (const ln of rows) {
+  for (let ln of rows) {
+    if (ln.startsWith(OLD_MARK)) ln = MARK + ln.slice(OLD_MARK.length);
     if (ln.startsWith(MARK)) { flush(); cur = ln.slice(MARK.length); buf = []; } else buf.push(ln);
   }
   flush();
   return out;
 }
 function runHtml(mode, before, after, opts = {}) {
-  let html = '<!doctype html><html><head><meta charset="utf-8"><title>sanmig</title></head><body>\n' +
+  let html = '<!doctype html><html><head><meta charset="utf-8"><title>MAKUS NEXUS AIX</title></head><body>\n' +
     `<script type="text/plain" id="sanmig-mode">${mode}</script>\n<script type="text/plain" id="sanmig-title">${scriptSafe(opts.title || '')}</script>\n` +
     `<script type="text/plain" id="sanmig-pairs">${scriptSafe(opts.pairs || '')}</script>\n` + inputBlocks(sheetRows(before), 'before');
   if (mode === 'verify') html += inputBlocks(sheetRows(after), 'after');

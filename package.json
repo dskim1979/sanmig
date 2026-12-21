@@ -1,13 +1,13 @@
 {
-  "name": "sanmig",
-  "version": "1.0.0",
+  "name": "nexus-aix",
+  "version": "1.1.0",
   "private": true,
-  "description": "AIX SAN 스토리지 이관 도우미: 수집 → 분석 → 계획·런북 → 사후 검증 (오프라인 단일 HTML)",
+  "description": "MAKUS NEXUS AIX - AIX SAN 스토리지 이관 도우미: 수집 → 분석 → 계획·런북 → 사후 검증 (오프라인 단일 HTML)",
   "license": "UNLICENSED",
   "scripts": {
     "build": "node build.js",
     "fixtures": "node test/gen-fixtures.js",
-    "test": "node --test test/sanmig.test.js"
+    "test": "node --test test/nexus-aix.test.js"
   },
   "engines": { "node": ">=18" }
 }

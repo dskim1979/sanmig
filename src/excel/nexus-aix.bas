@@ -1,15 +1,16 @@
-Attribute VB_Name = "sanmig"
+Attribute VB_Name = "nexus_aix"
 Option Explicit
 
-' sanmig Excel edition.
-' The analysis engine is the same JavaScript as sanmig.html. It is stored in the hidden
+' MAKUS NEXUS AIX Excel edition.
+' The analysis engine is the same JavaScript as nexus-aix.html. It is stored in the hidden
 ' sheet "_engine" and runs in headless Microsoft Edge (or Chrome) on this PC.
 ' Nothing is sent anywhere. This macro never runs any command on AIX.
 '
 ' Build note: string literals with Korean text are converted to K("\uXXXX") calls by
 ' build.js so that this module is pure ASCII and imports on any Windows code page.
 
-Private Const MARK As String = "### sanmig-file: "
+Private Const MARK As String = "### nexus-aix-file: "
+Private Const OLD_MARK As String = "### sanmig-file: "   ' input sheets filled by sanmig 1.0.0
 Private Const FIRST_ROW As Long = 4
 Private Const MAX_COLS As Long = 30
 
@@ -41,7 +42,7 @@ End Sub
 
 Public Sub MakePlan()
     If CountLines(SheetBefore()) = 0 Then
-        MsgBox "이관 전 입력이 비어 있습니다." & vbLf & """이관 전 파일 불러오기""로 collect.sh 결과 파일을 넣거나 '이관전입력' 시트 A4 셀에 붙여 넣으세요.", vbExclamation, "sanmig"
+        MsgBox "이관 전 입력이 비어 있습니다." & vbLf & """이관 전 파일 불러오기""로 collect.sh 결과 파일을 넣거나 '이관전입력' 시트 A4 셀에 붙여 넣으세요.", vbExclamation, "MAKUS NEXUS AIX"
         Exit Sub
     End If
     RunAndImport "plan"
@@ -49,20 +50,20 @@ End Sub
 
 Public Sub MakeReport()
     If CountLines(SheetBefore()) = 0 Or CountLines(SheetAfter()) = 0 Then
-        MsgBox "완료 보고서에는 이관 전과 이관 후 결과가 모두 필요합니다." & vbLf & "'이관전입력'에는 계획 때 쓴 결과, '이관후입력'에는 작업 후 다시 수집한 결과를 넣으세요.", vbExclamation, "sanmig"
+        MsgBox "완료 보고서에는 이관 전과 이관 후 결과가 모두 필요합니다." & vbLf & "'이관전입력'에는 계획 때 쓴 결과, '이관후입력'에는 작업 후 다시 수집한 결과를 넣으세요.", vbExclamation, "MAKUS NEXUS AIX"
         Exit Sub
     End If
     RunAndImport "verify"
 End Sub
 
 Public Sub ClearResults()
-    If MsgBox("만들어진 결과 시트(계획, 런북, 완료 보고서 등)를 모두 지울까요?" & vbLf & "입력 시트는 그대로 둡니다.", vbQuestion + vbYesNo, "sanmig") <> vbYes Then Exit Sub
+    If MsgBox("만들어진 결과 시트(계획, 런북, 완료 보고서 등)를 모두 지울까요?" & vbLf & "입력 시트는 그대로 둡니다.", vbQuestion + vbYesNo, "MAKUS NEXUS AIX") <> vbYes Then Exit Sub
     DeleteResultSheets "all"
     ThisWorkbook.Worksheets(SheetGuide()).Activate
 End Sub
 
 Public Sub ClearInputs()
-    If MsgBox("'이관전입력'과 '이관후입력' 시트의 내용을 모두 지울까요?", vbQuestion + vbYesNo, "sanmig") <> vbYes Then Exit Sub
+    If MsgBox("'이관전입력'과 '이관후입력' 시트의 내용을 모두 지울까요?", vbQuestion + vbYesNo, "MAKUS NEXUS AIX") <> vbYes Then Exit Sub
     ClearSheet SheetBefore()
     ClearSheet SheetAfter()
     ThisWorkbook.Worksheets(SheetGuide()).Activate
@@ -77,19 +78,19 @@ Private Sub LoadFiles(ByVal shName As String)
     On Error GoTo fail
     Application.ScreenUpdating = False
     For i = LBound(f) To UBound(f)
-        Application.StatusBar = "sanmig: " & FileNameOnly(CStr(f(i)))
+        Application.StatusBar = "MAKUS NEXUS AIX: " & FileNameOnly(CStr(f(i)))
         n = n + AppendText(ws, FileNameOnly(CStr(f(i))), ReadUtf8(CStr(f(i))))
         names = names & vbLf & "  " & FileNameOnly(CStr(f(i)))
     Next
     Application.StatusBar = False
     Application.ScreenUpdating = True
     ws.Activate
-    MsgBox (UBound(f) - LBound(f) + 1) & "개 파일, " & Format(n, "#,##0") & "줄을 '" & shName & "' 시트에 넣었습니다." & names, vbInformation, "sanmig"
+    MsgBox (UBound(f) - LBound(f) + 1) & "개 파일, " & Format(n, "#,##0") & "줄을 '" & shName & "' 시트에 넣었습니다." & names, vbInformation, "MAKUS NEXUS AIX"
     Exit Sub
 fail:
     Application.StatusBar = False
     Application.ScreenUpdating = True
-    MsgBox "파일을 읽지 못했습니다: " & Err.Description, vbCritical, "sanmig"
+    MsgBox "파일을 읽지 못했습니다: " & Err.Description, vbCritical, "MAKUS NEXUS AIX"
 End Sub
 
 ' Appends a file as one line per row in column A, preceded by a marker row with the file name.
@@ -179,6 +180,7 @@ Private Function InputBlocks(ByVal shName As String, ByVal setName As String) As
             If c > 1 Then ln = ln & vbTab
             If Not IsError(v(r, c)) Then ln = ln & CStr(v(r, c))
         Next
+        If Left$(ln, Len(OLD_MARK)) = OLD_MARK Then ln = MARK & Mid$(ln, Len(OLD_MARK) + 1)
         If Left$(ln, Len(MARK)) = MARK Then
             If cnt > 0 Then AddBlock out, outN, setName, curName, buf, cnt
             curName = Mid$(ln, Len(MARK) + 1)
@@ -213,19 +215,19 @@ Private Sub RunAndImport(ByVal mode As String)
     Set fso = CreateObject("Scripting.FileSystemObject")
     exe = FindBrowser()
     If exe = "" Then
-        MsgBox "Microsoft Edge 또는 Chrome을 찾지 못했습니다." & vbLf & "sanmig 엑셀판은 분석 엔진을 PC의 Edge로 실행합니다. Edge가 설치된 Windows PC에서 사용하거나, sanmig.html을 쓰세요.", vbCritical, "sanmig"
+        MsgBox "Microsoft Edge 또는 Chrome을 찾지 못했습니다." & vbLf & "MAKUS NEXUS AIX 엑셀판은 분석 엔진을 PC의 Edge로 실행합니다. Edge가 설치된 Windows PC에서 사용하거나, nexus-aix.html을 쓰세요.", vbCritical, "MAKUS NEXUS AIX"
         Exit Sub
     End If
     On Error GoTo fail
     Application.Cursor = 2   ' xlWait
-    Application.StatusBar = "sanmig: 입력을 준비하는 중..."
-    folder = fso.GetSpecialFolder(2).Path & "\sanmig"
+    Application.StatusBar = "MAKUS NEXUS AIX: 입력을 준비하는 중..."
+    folder = fso.GetSpecialFolder(2).Path & "\nexus-aix"
     If Not fso.FolderExists(folder) Then fso.CreateFolder folder
     outTxt = folder & "\out.txt"
     errTxt = folder & "\err.txt"
     If fso.FileExists(outTxt) Then fso.DeleteFile outTxt, True
 
-    html = "<!doctype html><html><head><meta charset=""utf-8""><title>sanmig</title></head><body>" & vbLf & _
+    html = "<!doctype html><html><head><meta charset=""utf-8""><title>MAKUS NEXUS AIX</title></head><body>" & vbLf & _
         "<script type=""text/plain"" id=""sanmig-mode"">" & mode & "</script>" & vbLf & _
         "<script type=""text/plain"" id=""sanmig-title"">" & ScriptSafe(GuideValue("C12")) & "</script>" & vbLf & _
         "<script type=""text/plain"" id=""sanmig-pairs"">" & ScriptSafe(GuideValue("C13")) & "</script>" & vbLf & _
@@ -235,7 +237,7 @@ Private Sub RunAndImport(ByVal mode As String)
     WriteUtf8 folder & "\run.html", html
     html = ""
 
-    Application.StatusBar = "sanmig: 분석 중 (Edge 백그라운드 실행)..."
+    Application.StatusBar = "MAKUS NEXUS AIX: 분석 중 (Edge 백그라운드 실행)..."
     cmd = "cmd /c """ & """" & exe & """ --headless --disable-gpu --no-first-run --no-default-browser-check --disable-extensions --disable-sync" & _
         " --user-data-dir=""" & folder & "\profile"" --timeout=180000 --dump-dom """ & FileUrl(folder & "\run.html") & """ > """ & outTxt & """ 2> """ & errTxt & """" & """"
     t0 = Timer
@@ -259,7 +261,7 @@ Private Sub RunAndImport(ByVal mode As String)
         If q > 0 Then info = HtmlText(Mid$(res, p + 12, q - p - 12))
     End If
 
-    Application.StatusBar = "sanmig: 결과 시트를 만드는 중..."
+    Application.StatusBar = "MAKUS NEXUS AIX: 결과 시트를 만드는 중..."
     xlsxPath = folder & "\result_" & Format(Now, "yyyymmdd_hhnnss") & ".xlsx"
     SaveBytes xlsxPath, Base64Bytes(b64)
     ImportResult xlsxPath, mode
@@ -275,14 +277,14 @@ Private Sub RunAndImport(ByVal mode As String)
     Else
         msg = "계획을 만들었습니다 ('요약', '런북' 등 시트)."
     End If
-    MsgBox msg & vbLf & vbLf & info & vbLf & vbLf & "이 통합문서를 다른 이름으로 저장해 두세요.", vbInformation, "sanmig"
+    MsgBox msg & vbLf & vbLf & info & vbLf & vbLf & "이 통합문서를 다른 이름으로 저장해 두세요.", vbInformation, "MAKUS NEXUS AIX"
     Exit Sub
 fail:
     Application.StatusBar = False
     Application.Cursor = -4143
     Application.ScreenUpdating = True
     Application.DisplayAlerts = True
-    MsgBox "처리하지 못했습니다:" & vbLf & Err.Description, vbCritical, "sanmig"
+    MsgBox "처리하지 못했습니다:" & vbLf & Err.Description, vbCritical, "MAKUS NEXUS AIX"
 End Sub
 
 Private Sub ImportResult(ByVal path As String, ByVal mode As String)

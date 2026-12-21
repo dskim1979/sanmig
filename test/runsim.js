@@ -1,4 +1,4 @@
-// runsim: executes a sanmig runbook line by line against a simulated SAN + AIX/VIOS/GPFS/ASM/PowerHA
+// runsim: executes a MAKUS NEXUS AIX runbook line by line against a simulated SAN + AIX/VIOS/GPFS/ASM/PowerHA
 // world, the way an operator would, and reports every command that real AIX would refuse, every
 // step that would lose data or leave the system unbootable, and anything left unfinished.
 //

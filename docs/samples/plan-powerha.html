@@ -1,5 +1,5 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>예제 4: PowerHA 2노드, 같은 스토리지 내 LUN 교체</title><meta name="description" content="AIX SAN 스토리지 이관 분석·계획·런북"><meta name="generator" content="sanmig 1.0.0"><style>
+<title>예제 4: PowerHA 2노드, 같은 스토리지 내 LUN 교체</title><meta name="description" content="AIX SAN 스토리지 이관 분석·계획·런북"><meta name="generator" content="MAKUS NEXUS AIX 1.1.0"><style>
 :root{--bg:#f6f6f3;--fg:#1c1c1a;--mut:#6b6b65;--card:#fff;--line:#e2e1dc;--soft:#efeee9;--code:#f3f2ee;
 --acc:#2f6fb3;--acc2:#9bbbe0;--ok:#25734a;--okbg:#e7f4ec;--warn:#a1620b;--warnbg:#fbf1df;--bad:#b23a2a;--badbg:#fbe9e6}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#161615;--fg:#ecebe6;--mut:#9b9a94;--card:#1f1f1d;--line:#34332f;--soft:#2a2a27;--code:#262623;
@@ -62,7 +62,7 @@ footer{margin-top:36px;color:var(--mut);font-size:12px;border-top:1px solid var(
 @media (max-width:640px){body{padding:16px 16px 40px}.sign{grid-template-columns:1fr}}
 @media print{body{background:#fff;padding:0;font-size:12px}nav.top,.tools,.copy{display:none}.step,.card,.kpi,.verdict,tr{break-inside:avoid}h2{break-after:avoid}details>*{display:block}details:not([open])>summary~*{display:block}pre.cmd{white-space:pre-wrap}}
 </style></head>
-<body data-id="plan-hanode1-hanode2"><main><header><div class="mut small">sanmig 1.0.0 · AIX SAN 스토리지 이관 계획서 · 2026-12-01 10:00</div><h1>예제 4: PowerHA 2노드, 같은 스토리지 내 LUN 교체</h1>
+<body data-id="plan-hanode1-hanode2"><main><header><div class="mut small">MAKUS NEXUS AIX 1.1.0 · AIX SAN 스토리지 이관 계획서 · 2026-12-01 10:00</div><h1>예제 4: PowerHA 2노드, 같은 스토리지 내 LUN 교체</h1>
 <div class="mut">hanode1, hanode2</div></header>
 <nav class="top"><a href="#sum">요약</a><a href="#ana">분석</a><a href="#plan">이관 계획</a><a href="#lun">LUN 요청서</a><a href="#risk">위험 요소</a><a href="#pre">사전 점검</a><a href="#run">런북</a><a href="#rb">되돌리기</a><a href="#post">사후 점검</a></nav>
 <h2 id="sum">요약</h2><section class="verdict ok"><div class="t">바로 검토를 시작할 수 있는 계획입니다</div><ul><li>기존 스토리지: IBM FlashSystem/SVC → 신규 스토리지: IBM FlashSystem/SVC</li><li>모든 대상을 업무 중(온라인)에 옮길 수 있습니다. 재부팅 시험·드라이버 전환 같은 선택 작업만 정비 창이 필요합니다.</li><li>신규 LUN 3/3개 짝이 정해졌습니다.</li></ul></section>
@@ -146,7 +146,7 @@ footer{margin-top:36px;color:var(--mut);font-size:12px;border-top:1px solid var(
 <div class="step" data-host="hanode1" data-phase="1" data-no="1-1" data-runas="root">
 <div class="h"><span class="no">1-1</span><span class="title">구성 백업</span><span class="who">hanode1 · root</span></div>
 <div class="why">문제가 생기면 이 백업으로 되돌립니다. 백업 파일이 서버 밖에 저장됐는지 확인하세요.</div><div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">savevg -r -i -f /mnt/backup/hanode1_appvg.savevg appvg<span class="c">   # VG 구조만 백업(-r), 데이터 백업은 별도 정책으로</span>
-clmgr add snapshot sanmig_before DESCRIPTION=&quot;before SAN migration&quot;</pre></div>
+clmgr add snapshot nexus_aix_before DESCRIPTION=&quot;before SAN migration&quot;</pre></div>
 
 </div>
 <div class="step" data-host="hanode1" data-phase="1" data-no="1-2" data-runas="root">
@@ -314,7 +314,7 @@ lspath | grep -v Enabled
 errpt | head</pre></div>
 <div class="small"><b>확인</b><ul><li>기존 디스크가 다시 생기지 않음</li><li>Defined/Missing/Failed 없음</li></ul></div>
 </div>
-<div class="phase" data-phase="5"><div class="pt">5단계. 사후 확인</div><div class="pd">결과를 확인하고 다시 수집해 sanmig 사후 검증으로 비교합니다.</div></div>
+<div class="phase" data-phase="5"><div class="pt">5단계. 사후 확인</div><div class="pd">결과를 확인하고 다시 수집해 MAKUS NEXUS AIX 사후 검증으로 비교합니다.</div></div>
 <div class="step" data-host="hanode1" data-phase="5" data-no="5-1" data-runas="root">
 <div class="h"><span class="no">5-1</span><span class="title">이관 결과 확인·재수집</span><span class="who">hanode1 · root</span></div>
 <div class="cmdwrap"><button class="copy" type="button">복사</button><pre class="cmd main">lspv
@@ -328,9 +328,9 @@ lsvg appvg | grep STALE
 /usr/es/sbin/cluster/utilities/clRGinfo
 clmgr verify cluster
 
-<span class="c"># 다시 수집해서 sanmig &quot;사후 검증&quot; 탭에 넣으세요</span>
-ksh collect.sh &gt; /tmp/sanmig_hanode1_after.txt 2&gt;&amp;1</pre></div>
-<div class="small"><b>확인</b><ul><li>sanmig 사후 검증 결과 &quot;완료&quot;</li></ul></div>
+<span class="c"># 다시 수집해서 MAKUS NEXUS AIX &quot;사후 검증&quot; 탭에 넣으세요</span>
+ksh collect.sh &gt; /tmp/nexus_aix_hanode1_after.txt 2&gt;&amp;1</pre></div>
+<div class="small"><b>확인</b><ul><li>MAKUS NEXUS AIX 사후 검증 결과 &quot;완료&quot;</li></ul></div>
 </div>
 <div class="step" data-host="hanode2" data-phase="5" data-no="5-2" data-runas="root">
 <div class="h"><span class="no">5-2</span><span class="title">이관 결과 확인·재수집</span><span class="who">hanode2 · root</span></div>
@@ -343,14 +343,14 @@ errpt | head
 /usr/es/sbin/cluster/utilities/clRGinfo
 clmgr verify cluster
 
-<span class="c"># 다시 수집해서 sanmig &quot;사후 검증&quot; 탭에 넣으세요</span>
-ksh collect.sh &gt; /tmp/sanmig_hanode2_after.txt 2&gt;&amp;1</pre></div>
-<div class="small"><b>확인</b><ul><li>sanmig 사후 검증 결과 &quot;완료&quot;</li></ul></div>
+<span class="c"># 다시 수집해서 MAKUS NEXUS AIX &quot;사후 검증&quot; 탭에 넣으세요</span>
+ksh collect.sh &gt; /tmp/nexus_aix_hanode2_after.txt 2&gt;&amp;1</pre></div>
+<div class="small"><b>확인</b><ul><li>MAKUS NEXUS AIX 사후 검증 결과 &quot;완료&quot;</li></ul></div>
 </div>
 <h2 id="rb">되돌리기 계획</h2><p class="mut">3단계까지는 기존 LUN에 데이터가 그대로 있어 언제든 되돌릴 수 있습니다. 4단계에서 기존 사본을 지운 뒤에는 다시 미러하거나 백업에서 복구해야 하고, 스토리지에서 기존 LUN 매핑을 해제한 뒤에는 LUN을 다시 매핑해야 합니다. 그래서 기존 LUN은 보존 기간 동안 지우지 않기를 권합니다.</p>
 <div class="card"><table><tr><th>단계</th><th>호스트</th><th>작업</th><th>되돌리는 방법</th></tr><tr><td class="n">2-2</td><td class="small">hanode1</td><td class="small">신규 LUN 인식</td><td class="mono small">rmdev -dl &lt;신규 hdisk&gt;   # 잘못 매핑된 경우, 스토리지 매핑 해제 전에</td></tr><tr><td class="n">2-3</td><td class="small">hanode2</td><td class="small">신규 LUN 인식</td><td class="mono small">rmdev -dl &lt;신규 hdisk&gt;   # 잘못 매핑된 경우, 스토리지 매핑 해제 전에</td></tr><tr><td class="n">2-4</td><td class="small">hanode1</td><td class="small">신규 디스크 속성 설정</td><td class="mono small"># hdisk4: 위 값을 원래 값으로 다시 chdev (디스크를 쓰기 전이므로 바로 적용)<br># hdisk5: 위 값을 원래 값으로 다시 chdev (디스크를 쓰기 전이므로 바로 적용)<br># hdisk6: 위 값을 원래 값으로 다시 chdev (디스크를 쓰기 전이므로 바로 적용)</td></tr><tr><td class="n">2-5</td><td class="small">hanode2</td><td class="small">신규 디스크 속성 설정</td><td class="mono small"># hdisk5: 위 값을 원래 값으로 다시 chdev (디스크를 쓰기 전이므로 바로 적용)<br># hdisk6: 위 값을 원래 값으로 다시 chdev (디스크를 쓰기 전이므로 바로 적용)<br># hdisk7: 위 값을 원래 값으로 다시 chdev (디스크를 쓰기 전이므로 바로 적용)</td></tr><tr><td class="n">2-6</td><td class="small">hanode1</td><td class="small">LVM용 신규 디스크에 PVID 부여</td><td class="mono small"># 필요 시 chdev -l &lt;hdisk&gt; -a pv=clear (VG에 넣기 전까지만)</td></tr><tr><td class="n">2-7</td><td class="small">hanode2</td><td class="small">LVM용 신규 디스크에 PVID 부여</td><td class="mono small"># 필요 시 chdev -l &lt;hdisk&gt; -a pv=clear (VG에 넣기 전까지만)</td></tr><tr><td class="n">3-1</td><td class="small">hanode1</td><td class="small">appvg: C-SPOC으로 VG 확장·미러</td><td class="mono small">/usr/es/sbin/cluster/cspoc/cli_unmirrorvg appvg hdisk4 hdisk5<br>/usr/es/sbin/cluster/cspoc/cli_reducevg appvg hdisk4 hdisk5</td></tr><tr><td class="n">3-2</td><td class="small">hanode1</td><td class="small">CAA 저장소 디스크 교체</td><td class="mono small">clmgr replace repository hdisk1</td></tr><tr><td class="n">4-1</td><td class="small">hanode1</td><td class="small">appvg: C-SPOC으로 기존 디스크 제거</td><td class="mono small">/usr/es/sbin/cluster/cspoc/cli_extendvg appvg hdisk2 hdisk3<br>/usr/es/sbin/cluster/cspoc/cli_mirrorvg appvg hdisk2 hdisk3</td></tr><tr><td class="n">4-2</td><td class="small">hanode1</td><td class="small">기존 디스크 장치 제거</td><td class="mono small">cfgmgr   # 스토리지 매핑 해제 전이면 다시 인식</td></tr><tr><td class="n">4-3</td><td class="small">hanode2</td><td class="small">기존 디스크 장치 제거</td><td class="mono small">cfgmgr   # 스토리지 매핑 해제 전이면 다시 인식</td></tr><tr><td class="n">4-4</td><td class="small">스토리지/SAN</td><td class="small">기존 LUN 매핑 해제</td><td class="mono small">LUN을 지우기 전이면: 같은 LUN을 같은 호스트에 다시 매핑 → cfgmgr (VIOS는 cfgdev) → 위 4단계를 거꾸로 (extendvg/mirrorvg 등)</td></tr></table></div>
-<h2 id="post">사후 점검 체크리스트</h2><div class="card"><div class="check"><input type="checkbox" id="post1"><label for="post1">sanmig 사후 검증 결과가 &quot;완료&quot;다 (모든 VG/LV/FS/NSD/ASM 디스크가 신규 스토리지에 있음)</label></div><div class="check"><input type="checkbox" id="post2"><label for="post2">모든 파일시스템이 이전과 같은 크기로 마운트돼 있다</label></div><div class="check"><input type="checkbox" id="post3"><label for="post3">lspath에 Enabled가 아닌 경로가 없다</label></div><div class="check"><input type="checkbox" id="post4"><label for="post4">errpt에 이관 이후 새 디스크/FC 오류가 없다</label></div><div class="check"><input type="checkbox" id="post5"><label for="post5">업무 담당자가 애플리케이션 정상 동작을 확인했다</label></div><div class="check"><input type="checkbox" id="post6"><label for="post6">기존 LUN 매핑 해제 후 cfgmgr/cfgdev에서 기존 디스크가 다시 생기지 않는다</label></div><div class="check"><input type="checkbox" id="post7"><label for="post7">구성 문서(CMDB·디스크 목록)를 갱신했다</label></div><div class="check"><input type="checkbox" id="post8"><label for="post8">기존 LUN 보존 기간과 삭제 일정을 스토리지 담당자와 합의했다</label></div><div class="check"><input type="checkbox" id="post9"><label for="post9">PowerHA: clmgr verify 오류 없음 (가능하면 페일오버 시험)</label></div></div>
-<footer>sanmig 1.0.0 · 2026-12-01 10:00 · 이 보고서의 명령은 수집 결과를 바탕으로 만든 제안입니다. 현장 표준과 벤더 문서로 검토한 뒤 실행하세요.</footer></main><script>
+<h2 id="post">사후 점검 체크리스트</h2><div class="card"><div class="check"><input type="checkbox" id="post1"><label for="post1">MAKUS NEXUS AIX 사후 검증 결과가 &quot;완료&quot;다 (모든 VG/LV/FS/NSD/ASM 디스크가 신규 스토리지에 있음)</label></div><div class="check"><input type="checkbox" id="post2"><label for="post2">모든 파일시스템이 이전과 같은 크기로 마운트돼 있다</label></div><div class="check"><input type="checkbox" id="post3"><label for="post3">lspath에 Enabled가 아닌 경로가 없다</label></div><div class="check"><input type="checkbox" id="post4"><label for="post4">errpt에 이관 이후 새 디스크/FC 오류가 없다</label></div><div class="check"><input type="checkbox" id="post5"><label for="post5">업무 담당자가 애플리케이션 정상 동작을 확인했다</label></div><div class="check"><input type="checkbox" id="post6"><label for="post6">기존 LUN 매핑 해제 후 cfgmgr/cfgdev에서 기존 디스크가 다시 생기지 않는다</label></div><div class="check"><input type="checkbox" id="post7"><label for="post7">구성 문서(CMDB·디스크 목록)를 갱신했다</label></div><div class="check"><input type="checkbox" id="post8"><label for="post8">기존 LUN 보존 기간과 삭제 일정을 스토리지 담당자와 합의했다</label></div><div class="check"><input type="checkbox" id="post9"><label for="post9">PowerHA: clmgr verify 오류 없음 (가능하면 페일오버 시험)</label></div></div>
+<footer>MAKUS NEXUS AIX 1.1.0 · 2026-12-01 10:00 · 이 보고서의 명령은 수집 결과를 바탕으로 만든 제안입니다. 현장 표준과 벤더 문서로 검토한 뒤 실행하세요.</footer></main><script>
 (function(){
   var KEY='sanmig:'+(document.body.getAttribute('data-id')||'');
   function store(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}}
@@ -373,13 +373,13 @@ ksh collect.sh &gt; /tmp/sanmig_hanode2_after.txt 2&gt;&amp;1</pre></div>
   })}
   var dl=document.getElementById('dlhost');
   if(dl){dl.addEventListener('click',function(){
-    var v=hs?hs.value:'';var out=['#!/bin/ksh','# sanmig 런북'+(v?' - '+v:''),'# 이 파일은 참고용입니다. 한 번에 실행하지 말고 단계별로 확인하며 복사해 쓰세요.','echo "단계별로 확인하며 실행하세요"; exit 1',''];
+    var v=hs?hs.value:'';var out=['#!/bin/ksh','# MAKUS NEXUS AIX 런북'+(v?' - '+v:''),'# 이 파일은 참고용입니다. 한 번에 실행하지 말고 단계별로 확인하며 복사해 쓰세요.','echo "단계별로 확인하며 실행하세요"; exit 1',''];
     document.querySelectorAll('.step').forEach(function(s){if(v&&s.getAttribute('data-host')!==v)return;
       out.push('# ================================================================');
       out.push('# ['+s.getAttribute('data-no')+'] '+s.getAttribute('data-host')+' ('+s.getAttribute('data-runas')+') '+s.querySelector('.title').innerText);
       out.push('# ================================================================');
       s.querySelectorAll('pre.cmd.main').forEach(function(p){out.push(p.innerText)});out.push('')});
-    var b=new Blob([out.join('\n')],{type:'text/plain;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sanmig_runbook'+(v?'_'+v:'')+'.txt';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)
+    var b=new Blob([out.join('\n')],{type:'text/plain;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='nexus_aix_runbook'+(v?'_'+v:'')+'.txt';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)
   })}
   var ex=document.getElementById('expand');
   if(ex){ex.addEventListener('click',function(){var open=ex.getAttribute('data-open')!=='1';document.querySelectorAll('main details').forEach(function(d){d.open=open});ex.setAttribute('data-open',open?'1':'0');ex.textContent=open?'모두 접기':'모두 펼치기'})}

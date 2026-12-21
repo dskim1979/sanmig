@@ -1,21 +1,27 @@
 #!/bin/ksh
 # =============================================================================
-# sanmig collect.sh  -  AIX / VIOS SAN 이관용 정보 수집 스크립트 (읽기 전용)
+# MAKUS NEXUS AIX collect.sh  -  AIX / VIOS SAN 이관용 정보 수집 스크립트 (읽기 전용)
 #
 #   사용법 (root로 실행, VIOS는 padmin에서 oem_setup_env 후 실행):
-#       ksh collect.sh > /tmp/sanmig_$(hostname)_$(date +%Y%m%d%H%M).txt 2>&1
+#       ksh collect.sh > /tmp/nexus_aix_$(hostname)_$(date +%Y%m%d%H%M).txt 2>&1
 #
 #   이 스크립트는 조회 명령(ls*, query, -L 등)만 실행합니다.
 #   장치 속성 변경, cfgmgr, 디스크 쓰기 같은 상태 변경 명령은 절대 실행하지 않습니다.
 #
 #   환경 변수 (선택):
-#       SANMIG_NO_GPFS=1      GPFS 명령을 건너뜀 (GPFS가 응답하지 않을 때)
-#       SANMIG_NO_ORACLE=1    Oracle/ASM 조회(su - grid ...)를 건너뜀
-#       SANMIG_ORA_DIRS="/oradata /u01/oradata"   raw 장치 심볼릭 링크를 찾을 디렉터리
-#       SANMIG_NO_PRTCONF=1   prtconf를 건너뜀 (느린 시스템)
+#       NEXUS_AIX_NO_GPFS=1      GPFS 명령을 건너뜀 (GPFS가 응답하지 않을 때)
+#       NEXUS_AIX_NO_ORACLE=1    Oracle/ASM 조회(su - grid ...)를 건너뜀
+#       NEXUS_AIX_ORA_DIRS="/oradata /u01/oradata"   raw 장치 심볼릭 링크를 찾을 디렉터리
+#       NEXUS_AIX_NO_PRTCONF=1   prtconf를 건너뜀 (느린 시스템)
+#   예전 이름 SANMIG_NO_GPFS 등도 그대로 쓸 수 있습니다.
+#   출력의 "#@sanmig" 표시는 예전 분석기도 읽을 수 있게 남겨 둔 파일 형식입니다.
 # =============================================================================
 
-SANMIG_VERSION=1
+FORMAT_VERSION=1
+NO_GPFS=${NEXUS_AIX_NO_GPFS:-$SANMIG_NO_GPFS}
+NO_ORACLE=${NEXUS_AIX_NO_ORACLE:-$SANMIG_NO_ORACLE}
+NO_PRTCONF=${NEXUS_AIX_NO_PRTCONF:-$SANMIG_NO_PRTCONF}
+ORADIRS=${NEXUS_AIX_ORA_DIRS:-$SANMIG_ORA_DIRS}
 PATH=/usr/bin:/usr/sbin:/etc:/sbin:/usr/lpp/mmfs/bin:/usr/es/sbin/cluster/utilities:/usr/es/sbin/cluster/sbin:/usr/ios/cli:$PATH
 LANG=C
 LC_ALL=C
@@ -28,7 +34,7 @@ IOSCLI=/usr/ios/cli/ioscli
 [ -x $IOSCLI ] && ROLE=vios
 ME=$(id -un 2>/dev/null)
 
-echo "#@sanmig host $HOST role=$ROLE version=$SANMIG_VERSION date=$(date '+%Y-%m-%dT%H:%M:%S') user=$ME"
+echo "#@sanmig host $HOST role=$ROLE version=$FORMAT_VERSION date=$(date '+%Y-%m-%dT%H:%M:%S') user=$ME"
 if [ "$(id -u)" != "0" ]; then
   echo "#@sanmig warn: root가 아닙니다. 일부 명령(lsmpio, bootinfo, mm*)이 실패할 수 있습니다."
 fi
@@ -54,7 +60,7 @@ run oslevel -s
 [ $ROLE = vios ] && run $IOSCLI ioslevel
 run uname -L
 run hostname
-[ -z "$SANMIG_NO_PRTCONF" ] && runsh "prtconf" "prtconf 2>/dev/null | sed -n '1,40p'"
+[ -z "$NO_PRTCONF" ] && runsh "prtconf" "prtconf 2>/dev/null | sed -n '1,40p'"
 runsh "lslpp -L (storage, cluster)" "lslpp -Lc 2>/dev/null | egrep -i 'sddpcm|devices.fcp.disk|hdlm|dlmfdrv|powerpath|EMC|Hitachi|PURE|NetApp|3PAR|HUAWEI|gpfs.base|cluster.es.server.rte|bos.rte.lvm' | cut -d: -f2,3"
 have manage_disk_drivers && run manage_disk_drivers -l
 
@@ -107,7 +113,7 @@ run cat /etc/filesystems
 run mount
 
 # ---------------------------------------------------------------- GPFS (Spectrum Scale)
-if [ -d /usr/lpp/mmfs/bin ] && [ -z "$SANMIG_NO_GPFS" ]; then
+if [ -d /usr/lpp/mmfs/bin ] && [ -z "$NO_GPFS" ]; then
   run mmlscluster
   run mmlsconfig
   run mmgetstate -a
@@ -126,10 +132,10 @@ runsh "ps -ef | grep pmon" "ps -ef | grep '[_]pmon_'"
 [ -f /etc/oratab ] && run cat /etc/oratab
 runsh "ls -l /dev/r* (owner not root)" "ls -l /dev/r* 2>/dev/null | awk '\$3 != \"root\"'"
 runsh "ls -l /dev/rhdisk*" "ls -l /dev/rhdisk* 2>/dev/null"
-ORADIRS=${SANMIG_ORA_DIRS:-"/oradata /oracle /u01/oradata /u02/oradata /db /dbdata"}
+ORADIRS=${ORADIRS:-"/oradata /oracle /u01/oradata /u02/oradata /db /dbdata"}
 runsh "find oracle dirs -type l (to /dev)" "for x in $ORADIRS; do [ -d \$x ] && find \$x -xdev -type l -exec ls -l {} \; 2>/dev/null; done | grep ' /dev/'"
 
-if [ -z "$SANMIG_NO_ORACLE" ]; then
+if [ -z "$NO_ORACLE" ]; then
   ASMP=$(ps -eo user,args 2>/dev/null | awk '$2 ~ /^asm_pmon_/ {print $1, $2; exit}')
   if [ -n "$ASMP" ]; then
     GU=$(echo $ASMP | awk '{print $1}')

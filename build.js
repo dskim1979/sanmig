@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// sanmig build: src/*.js + collect.sh + 예제 → dist/sanmig.html (단일 오프라인 파일)
+// MAKUS NEXUS AIX build: src/*.js + collect.sh + 예제 → dist/nexus-aix.html (단일 오프라인 파일)
 //               test/fixtures → docs/samples/*.html (예제 보고서)
 'use strict';
 const fs = require('fs');
@@ -25,11 +25,11 @@ function buildApp() {
     .replace('/*__SAMPLES__*/ {}', () => js(samples));
   if (out.includes('__ENGINE__') || out.includes('__COLLECT__') || out.includes('__SAMPLES__')) throw new Error('template placeholder not replaced');
   fs.mkdirSync(R('dist'), { recursive: true });
-  fs.writeFileSync(R('dist', 'sanmig.html'), out);
+  fs.writeFileSync(R('dist', 'nexus-aix.html'), out);
   return out.length;
 }
 
-// ------------------------------------------------------------------ Excel edition (sanmig.xlsm)
+// ------------------------------------------------------------------ Excel edition (nexus-aix.xlsm)
 // 안내 / 이관전입력 / 이관후입력 시트 + 숨긴 _engine 시트(엔진 JS) + VBA 매크로.
 // 매크로는 엔진을 PC의 Edge(헤드리스)로 돌리고 결과 .xlsx의 시트를 이 통합문서로 복사한다.
 function buildExcel() {
@@ -39,7 +39,7 @@ function buildExcel() {
   if (/[\ud800-\udfff]/.test(engine)) throw new Error('engine has astral characters (cell split would break them)');
   const CH = 30000, chunks = [];
   for (let i = 0; i < engine.length; i += CH) chunks.push([{ v: engine.slice(i, i + CH), s: 0 }]);
-  const moduleSrc = asciiVba(fs.readFileSync(R('src', 'excel', 'sanmig.bas'), 'utf8'));
+  const moduleSrc = asciiVba(fs.readFileSync(R('src', 'excel', 'nexus-aix.bas'), 'utf8'));
   const T = (v) => ({ v, s: ST.title }), SUB = (v) => ({ v, s: ST.sub }), B = (v) => ({ v, s: ST.bold }), P = (v) => ({ v, s: ST.plain });
 
   // buttons (DrawingML shapes with a macro)
@@ -56,15 +56,15 @@ function buildExcel() {
     '</xdr:wsDr>';
 
   const guide = [
-    [T('sanmig 엑셀판 · AIX SAN 스토리지 이관 도우미')],
-    [SUB(`sanmig ${S.VERSION} · 수집 결과를 넣고 버튼을 누르면 이 통합문서 안에 계획·런북·완료 보고서 시트가 생깁니다. 분석은 이 PC 안에서만 하고, AIX에는 아무 명령도 실행하지 않습니다.`)],
+    [T('MAKUS NEXUS AIX 엑셀판 · AIX SAN 스토리지 이관 도우미')],
+    [SUB(`MAKUS NEXUS AIX ${S.VERSION} · 수집 결과를 넣고 버튼을 누르면 이 통합문서 안에 계획·런북·완료 보고서 시트가 생깁니다. 분석은 이 PC 안에서만 하고, AIX에는 아무 명령도 실행하지 않습니다.`)],
     [], [], [], [], [], [], [], [],
     [B('옵션')],
     ['', B('보고서 제목'), { v: '', s: ST.input }],
     ['', B('디스크 짝 지정 (선택)'), { v: '', s: ST.input }],
     ['', '', SUB('자동 짝이 마음에 들지 않을 때만. 예) aixap01:hdisk2=hdisk10 (여러 개는 ; 로 구분)')],
     [B('사용 순서')],
-    ['', B('1. 수집'), P('이관할 모든 서버(LPAR, VIOS, 클러스터의 모든 노드)에서 root로 실행: ksh collect.sh > /tmp/sanmig_$(hostname).txt 2>&1  (VIOS는 padmin → oem_setup_env 후). 결과 파일을 이 PC로 가져옵니다.')],
+    ['', B('1. 수집'), P('이관할 모든 서버(LPAR, VIOS, 클러스터의 모든 노드)에서 root로 실행: ksh collect.sh > /tmp/nexus_aix_$(hostname).txt 2>&1  (VIOS는 padmin → oem_setup_env 후). 결과 파일을 이 PC로 가져옵니다.')],
     ['', B('2. 계획'), P('① 이관 전 파일 불러오기로 파일을 모두 넣고 ② 계획 만들기. 요약, 분석, VG, 계획, LUN요청서, 위험, 사전점검, 런북, 되돌리기, 사후점검 시트가 생깁니다.')],
     ['', B('3. LUN 요청'), P('"LUN요청서" 시트를 스토리지 담당자에게 보냅니다. 신규 LUN이 매핑되면 서버에서 cfgmgr(VIOS는 cfgdev) 후 다시 수집 → 입력 모두 지우기 → ① → ② 로 다시 만들면 <NEW:…> 자리가 실제 디스크 이름으로 바뀝니다.')],
     ['', B('4. 작업'), P('"런북" 시트를 위에서부터 따라가며 명령을 실행하고, 결과·작업자·시각 칸에 기록합니다. 명령은 셀을 선택하고 수식 입력줄에서 복사하세요.')],
@@ -73,14 +73,14 @@ function buildExcel() {
     [],
     [B('처음 열 때')],
     ['', B('매크로 허용'), P('메일·인터넷에서 받은 파일은 매크로가 막힙니다. 파일을 닫고 탐색기에서 파일 오른쪽 클릭 → 속성 → 아래쪽 "차단 해제" 체크 → 확인 후 다시 열고, 위쪽 노란 줄의 "콘텐츠 사용"을 누르세요.')],
-    ['', B('필요한 것'), P('Windows용 Excel 2016 이상(Microsoft 365 포함)과 Microsoft Edge(Windows 10/11 기본 설치). Mac용 Excel에서는 동작하지 않습니다. 그 경우 sanmig.html을 쓰세요.')],
-    ['', B('버튼이 안 될 때'), P('보안 정책으로 매크로가 막힌 PC라면 sanmig.html(브라우저용)에서 같은 결과를 엑셀로 저장할 수 있습니다. 매크로가 사라졌다면 Alt+F11 → 파일 → 파일 가져오기로 sanmig-module.bas를 넣고 .xlsm으로 저장하세요.')],
+    ['', B('필요한 것'), P('Windows용 Excel 2016 이상(Microsoft 365 포함)과 Microsoft Edge(Windows 10/11 기본 설치). Mac용 Excel에서는 동작하지 않습니다. 그 경우 nexus-aix.html을 쓰세요.')],
+    ['', B('버튼이 안 될 때'), P('보안 정책으로 매크로가 막힌 PC라면 nexus-aix.html(브라우저용)에서 같은 결과를 엑셀로 저장할 수 있습니다. 매크로가 사라졌다면 Alt+F11 → 파일 → 파일 가져오기로 nexus-aix-module.bas를 넣고 .xlsm으로 저장하세요.')],
     ['', B('안전'), P('이 파일은 명령을 실행하지 않습니다. 런북 명령은 담당자가 검토 후 직접 실행합니다. 기존 LUN은 보존 기간 동안 지우지 마세요.')],
   ];
   const inputSheet = (name, codeName, title, help) => ({
     name, codeName, tab: 'FF8A9BB0', freeze: 3,
     cols: [{ w: 160, s: ST.mono }, { w: 12, max: 30, s: ST.mono }],
-    rows: [[T(title)], [SUB(help)], [B('↓ 여기(A4)부터 수집 결과. "### sanmig-file:" 줄은 파일 구분 표시입니다.')]],
+    rows: [[T(title)], [SUB(help)], [B('↓ 여기(A4)부터 수집 결과. "### nexus-aix-file:" 줄은 파일 구분 표시입니다.')]],
   });
   const sheets = [
     { name: '안내', codeName: 'Sheet1', tab: 'FF2F6FB3', cols: [3, 26, 120], rows: guide, drawing },
@@ -88,10 +88,10 @@ function buildExcel() {
     inputSheet('이관후입력', 'Sheet3', '이관 후 수집 결과', '작업을 마친 뒤 다시 수집한 결과. 안내 시트의 "③ 이관 후 파일 불러오기"를 쓰거나 A4 셀에 붙여 넣으세요.'),
     { name: '_engine', codeName: 'Sheet4', state: 'veryHidden', cols: [20], rows: chunks },
   ];
-  const vba = vbaProject({ workbook: 'ThisWorkbook', sheets: ['Sheet1', 'Sheet2', 'Sheet3', 'Sheet4'], modules: [{ name: 'sanmig', source: moduleSrc }] });
-  const bytes = S.xlsxBytes(sheets, { title: 'sanmig 엑셀판', vba, codeName: 'ThisWorkbook', now: NOW });
-  fs.writeFileSync(R('dist', 'sanmig.xlsm'), bytes);
-  fs.writeFileSync(R('dist', 'sanmig-module.bas'), moduleSrc);
+  const vba = vbaProject({ workbook: 'ThisWorkbook', sheets: ['Sheet1', 'Sheet2', 'Sheet3', 'Sheet4'], modules: [{ name: 'nexus_aix', source: moduleSrc }] });
+  const bytes = S.xlsxBytes(sheets, { title: 'MAKUS NEXUS AIX 엑셀판', vba, codeName: 'ThisWorkbook', now: NOW });
+  fs.writeFileSync(R('dist', 'nexus-aix.xlsm'), bytes);
+  fs.writeFileSync(R('dist', 'nexus-aix-module.bas'), moduleSrc);
   return bytes.length;
 }
 
@@ -134,8 +134,8 @@ function buildSamples() {
 
 if (require.main === module) {
   const n = buildApp();
-  console.log('dist/sanmig.html', Math.round(n / 1024) + ' KB');
-  console.log('dist/sanmig.xlsm', Math.round(buildExcel() / 1024) + ' KB');
+  console.log('dist/nexus-aix.html', Math.round(n / 1024) + ' KB');
+  console.log('dist/nexus-aix.xlsm', Math.round(buildExcel() / 1024) + ' KB');
   if (!process.argv.includes('--no-samples')) for (const f of buildSamples()) console.log('docs/samples/' + f);
 }
 module.exports = { buildApp, buildSamples, buildExcel };

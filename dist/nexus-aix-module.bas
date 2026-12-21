@@ -1,15 +1,16 @@
-Attribute VB_Name = "sanmig"
+Attribute VB_Name = "nexus_aix"
 Option Explicit
 
-' sanmig Excel edition.
-' The analysis engine is the same JavaScript as sanmig.html. It is stored in the hidden
+' MAKUS NEXUS AIX Excel edition.
+' The analysis engine is the same JavaScript as nexus-aix.html. It is stored in the hidden
 ' sheet "_engine" and runs in headless Microsoft Edge (or Chrome) on this PC.
 ' Nothing is sent anywhere. This macro never runs any command on AIX.
 '
 ' Build note: string literals with Korean text are converted to K("\uXXXX") calls by
 ' build.js so that this module is pure ASCII and imports on any Windows code page.
 
-Private Const MARK As String = "### sanmig-file: "
+Private Const MARK As String = "### nexus-aix-file: "
+Private Const OLD_MARK As String = "### sanmig-file: "   ' input sheets filled by sanmig 1.0.0
 Private Const FIRST_ROW As Long = 4
 Private Const MAX_COLS As Long = 30
 
@@ -41,7 +42,7 @@ End Sub
 
 Public Sub MakePlan()
     If CountLines(SheetBefore()) = 0 Then
-        MsgBox K("\uC774\uAD00 \uC804 \uC785\uB825\uC774 \uBE44\uC5B4 \uC788\uC2B5\uB2C8\uB2E4.") & vbLf & K("""\uC774\uAD00 \uC804 \uD30C\uC77C \uBD88\uB7EC\uC624\uAE30""\uB85C collect.sh \uACB0\uACFC \uD30C\uC77C\uC744 \uB123\uAC70\uB098 '\uC774\uAD00\uC804\uC785\uB825' \uC2DC\uD2B8 A4 \uC140\uC5D0 \uBD99\uC5EC \uB123\uC73C\uC138\uC694."), vbExclamation, "sanmig"
+        MsgBox K("\uC774\uAD00 \uC804 \uC785\uB825\uC774 \uBE44\uC5B4 \uC788\uC2B5\uB2C8\uB2E4.") & vbLf & K("""\uC774\uAD00 \uC804 \uD30C\uC77C \uBD88\uB7EC\uC624\uAE30""\uB85C collect.sh \uACB0\uACFC \uD30C\uC77C\uC744 \uB123\uAC70\uB098 '\uC774\uAD00\uC804\uC785\uB825' \uC2DC\uD2B8 A4 \uC140\uC5D0 \uBD99\uC5EC \uB123\uC73C\uC138\uC694."), vbExclamation, "MAKUS NEXUS AIX"
         Exit Sub
     End If
     RunAndImport "plan"
@@ -49,20 +50,20 @@ End Sub
 
 Public Sub MakeReport()
     If CountLines(SheetBefore()) = 0 Or CountLines(SheetAfter()) = 0 Then
-        MsgBox K("\uC644\uB8CC \uBCF4\uACE0\uC11C\uC5D0\uB294 \uC774\uAD00 \uC804\uACFC \uC774\uAD00 \uD6C4 \uACB0\uACFC\uAC00 \uBAA8\uB450 \uD544\uC694\uD569\uB2C8\uB2E4.") & vbLf & K("'\uC774\uAD00\uC804\uC785\uB825'\uC5D0\uB294 \uACC4\uD68D \uB54C \uC4F4 \uACB0\uACFC, '\uC774\uAD00\uD6C4\uC785\uB825'\uC5D0\uB294 \uC791\uC5C5 \uD6C4 \uB2E4\uC2DC \uC218\uC9D1\uD55C \uACB0\uACFC\uB97C \uB123\uC73C\uC138\uC694."), vbExclamation, "sanmig"
+        MsgBox K("\uC644\uB8CC \uBCF4\uACE0\uC11C\uC5D0\uB294 \uC774\uAD00 \uC804\uACFC \uC774\uAD00 \uD6C4 \uACB0\uACFC\uAC00 \uBAA8\uB450 \uD544\uC694\uD569\uB2C8\uB2E4.") & vbLf & K("'\uC774\uAD00\uC804\uC785\uB825'\uC5D0\uB294 \uACC4\uD68D \uB54C \uC4F4 \uACB0\uACFC, '\uC774\uAD00\uD6C4\uC785\uB825'\uC5D0\uB294 \uC791\uC5C5 \uD6C4 \uB2E4\uC2DC \uC218\uC9D1\uD55C \uACB0\uACFC\uB97C \uB123\uC73C\uC138\uC694."), vbExclamation, "MAKUS NEXUS AIX"
         Exit Sub
     End If
     RunAndImport "verify"
 End Sub
 
 Public Sub ClearResults()
-    If MsgBox(K("\uB9CC\uB4E4\uC5B4\uC9C4 \uACB0\uACFC \uC2DC\uD2B8(\uACC4\uD68D, \uB7F0\uBD81, \uC644\uB8CC \uBCF4\uACE0\uC11C \uB4F1)\uB97C \uBAA8\uB450 \uC9C0\uC6B8\uAE4C\uC694?") & vbLf & K("\uC785\uB825 \uC2DC\uD2B8\uB294 \uADF8\uB300\uB85C \uB461\uB2C8\uB2E4."), vbQuestion + vbYesNo, "sanmig") <> vbYes Then Exit Sub
+    If MsgBox(K("\uB9CC\uB4E4\uC5B4\uC9C4 \uACB0\uACFC \uC2DC\uD2B8(\uACC4\uD68D, \uB7F0\uBD81, \uC644\uB8CC \uBCF4\uACE0\uC11C \uB4F1)\uB97C \uBAA8\uB450 \uC9C0\uC6B8\uAE4C\uC694?") & vbLf & K("\uC785\uB825 \uC2DC\uD2B8\uB294 \uADF8\uB300\uB85C \uB461\uB2C8\uB2E4."), vbQuestion + vbYesNo, "MAKUS NEXUS AIX") <> vbYes Then Exit Sub
     DeleteResultSheets "all"
     ThisWorkbook.Worksheets(SheetGuide()).Activate
 End Sub
 
 Public Sub ClearInputs()
-    If MsgBox(K("'\uC774\uAD00\uC804\uC785\uB825'\uACFC '\uC774\uAD00\uD6C4\uC785\uB825' \uC2DC\uD2B8\uC758 \uB0B4\uC6A9\uC744 \uBAA8\uB450 \uC9C0\uC6B8\uAE4C\uC694?"), vbQuestion + vbYesNo, "sanmig") <> vbYes Then Exit Sub
+    If MsgBox(K("'\uC774\uAD00\uC804\uC785\uB825'\uACFC '\uC774\uAD00\uD6C4\uC785\uB825' \uC2DC\uD2B8\uC758 \uB0B4\uC6A9\uC744 \uBAA8\uB450 \uC9C0\uC6B8\uAE4C\uC694?"), vbQuestion + vbYesNo, "MAKUS NEXUS AIX") <> vbYes Then Exit Sub
     ClearSheet SheetBefore()
     ClearSheet SheetAfter()
     ThisWorkbook.Worksheets(SheetGuide()).Activate
@@ -77,19 +78,19 @@ Private Sub LoadFiles(ByVal shName As String)
     On Error GoTo fail
     Application.ScreenUpdating = False
     For i = LBound(f) To UBound(f)
-        Application.StatusBar = "sanmig: " & FileNameOnly(CStr(f(i)))
+        Application.StatusBar = "MAKUS NEXUS AIX: " & FileNameOnly(CStr(f(i)))
         n = n + AppendText(ws, FileNameOnly(CStr(f(i))), ReadUtf8(CStr(f(i))))
         names = names & vbLf & "  " & FileNameOnly(CStr(f(i)))
     Next
     Application.StatusBar = False
     Application.ScreenUpdating = True
     ws.Activate
-    MsgBox (UBound(f) - LBound(f) + 1) & K("\uAC1C \uD30C\uC77C, ") & Format(n, "#,##0") & K("\uC904\uC744 '") & shName & K("' \uC2DC\uD2B8\uC5D0 \uB123\uC5C8\uC2B5\uB2C8\uB2E4.") & names, vbInformation, "sanmig"
+    MsgBox (UBound(f) - LBound(f) + 1) & K("\uAC1C \uD30C\uC77C, ") & Format(n, "#,##0") & K("\uC904\uC744 '") & shName & K("' \uC2DC\uD2B8\uC5D0 \uB123\uC5C8\uC2B5\uB2C8\uB2E4.") & names, vbInformation, "MAKUS NEXUS AIX"
     Exit Sub
 fail:
     Application.StatusBar = False
     Application.ScreenUpdating = True
-    MsgBox K("\uD30C\uC77C\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: ") & Err.Description, vbCritical, "sanmig"
+    MsgBox K("\uD30C\uC77C\uC744 \uC77D\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: ") & Err.Description, vbCritical, "MAKUS NEXUS AIX"
 End Sub
 
 ' Appends a file as one line per row in column A, preceded by a marker row with the file name.
@@ -179,6 +180,7 @@ Private Function InputBlocks(ByVal shName As String, ByVal setName As String) As
             If c > 1 Then ln = ln & vbTab
             If Not IsError(v(r, c)) Then ln = ln & CStr(v(r, c))
         Next
+        If Left$(ln, Len(OLD_MARK)) = OLD_MARK Then ln = MARK & Mid$(ln, Len(OLD_MARK) + 1)
         If Left$(ln, Len(MARK)) = MARK Then
             If cnt > 0 Then AddBlock out, outN, setName, curName, buf, cnt
             curName = Mid$(ln, Len(MARK) + 1)
@@ -213,19 +215,19 @@ Private Sub RunAndImport(ByVal mode As String)
     Set fso = CreateObject("Scripting.FileSystemObject")
     exe = FindBrowser()
     If exe = "" Then
-        MsgBox K("Microsoft Edge \uB610\uB294 Chrome\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.") & vbLf & K("sanmig \uC5D1\uC140\uD310\uC740 \uBD84\uC11D \uC5D4\uC9C4\uC744 PC\uC758 Edge\uB85C \uC2E4\uD589\uD569\uB2C8\uB2E4. Edge\uAC00 \uC124\uCE58\uB41C Windows PC\uC5D0\uC11C \uC0AC\uC6A9\uD558\uAC70\uB098, sanmig.html\uC744 \uC4F0\uC138\uC694."), vbCritical, "sanmig"
+        MsgBox K("Microsoft Edge \uB610\uB294 Chrome\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.") & vbLf & K("MAKUS NEXUS AIX \uC5D1\uC140\uD310\uC740 \uBD84\uC11D \uC5D4\uC9C4\uC744 PC\uC758 Edge\uB85C \uC2E4\uD589\uD569\uB2C8\uB2E4. Edge\uAC00 \uC124\uCE58\uB41C Windows PC\uC5D0\uC11C \uC0AC\uC6A9\uD558\uAC70\uB098, nexus-aix.html\uC744 \uC4F0\uC138\uC694."), vbCritical, "MAKUS NEXUS AIX"
         Exit Sub
     End If
     On Error GoTo fail
     Application.Cursor = 2   ' xlWait
-    Application.StatusBar = K("sanmig: \uC785\uB825\uC744 \uC900\uBE44\uD558\uB294 \uC911...")
-    folder = fso.GetSpecialFolder(2).Path & "\sanmig"
+    Application.StatusBar = K("MAKUS NEXUS AIX: \uC785\uB825\uC744 \uC900\uBE44\uD558\uB294 \uC911...")
+    folder = fso.GetSpecialFolder(2).Path & "\nexus-aix"
     If Not fso.FolderExists(folder) Then fso.CreateFolder folder
     outTxt = folder & "\out.txt"
     errTxt = folder & "\err.txt"
     If fso.FileExists(outTxt) Then fso.DeleteFile outTxt, True
 
-    html = "<!doctype html><html><head><meta charset=""utf-8""><title>sanmig</title></head><body>" & vbLf & _
+    html = "<!doctype html><html><head><meta charset=""utf-8""><title>MAKUS NEXUS AIX</title></head><body>" & vbLf & _
         "<script type=""text/plain"" id=""sanmig-mode"">" & mode & "</script>" & vbLf & _
         "<script type=""text/plain"" id=""sanmig-title"">" & ScriptSafe(GuideValue("C12")) & "</script>" & vbLf & _
         "<script type=""text/plain"" id=""sanmig-pairs"">" & ScriptSafe(GuideValue("C13")) & "</script>" & vbLf & _
@@ -235,7 +237,7 @@ Private Sub RunAndImport(ByVal mode As String)
     WriteUtf8 folder & "\run.html", html
     html = ""
 
-    Application.StatusBar = K("sanmig: \uBD84\uC11D \uC911 (Edge \uBC31\uADF8\uB77C\uC6B4\uB4DC \uC2E4\uD589)...")
+    Application.StatusBar = K("MAKUS NEXUS AIX: \uBD84\uC11D \uC911 (Edge \uBC31\uADF8\uB77C\uC6B4\uB4DC \uC2E4\uD589)...")
     cmd = "cmd /c """ & """" & exe & """ --headless --disable-gpu --no-first-run --no-default-browser-check --disable-extensions --disable-sync" & _
         " --user-data-dir=""" & folder & "\profile"" --timeout=180000 --dump-dom """ & FileUrl(folder & "\run.html") & """ > """ & outTxt & """ 2> """ & errTxt & """" & """"
     t0 = Timer
@@ -259,7 +261,7 @@ Private Sub RunAndImport(ByVal mode As String)
         If q > 0 Then info = HtmlText(Mid$(res, p + 12, q - p - 12))
     End If
 
-    Application.StatusBar = K("sanmig: \uACB0\uACFC \uC2DC\uD2B8\uB97C \uB9CC\uB4DC\uB294 \uC911...")
+    Application.StatusBar = K("MAKUS NEXUS AIX: \uACB0\uACFC \uC2DC\uD2B8\uB97C \uB9CC\uB4DC\uB294 \uC911...")
     xlsxPath = folder & "\result_" & Format(Now, "yyyymmdd_hhnnss") & ".xlsx"
     SaveBytes xlsxPath, Base64Bytes(b64)
     ImportResult xlsxPath, mode
@@ -275,14 +277,14 @@ Private Sub RunAndImport(ByVal mode As String)
     Else
         msg = K("\uACC4\uD68D\uC744 \uB9CC\uB4E4\uC5C8\uC2B5\uB2C8\uB2E4 ('\uC694\uC57D', '\uB7F0\uBD81' \uB4F1 \uC2DC\uD2B8).")
     End If
-    MsgBox msg & vbLf & vbLf & info & vbLf & vbLf & K("\uC774 \uD1B5\uD569\uBB38\uC11C\uB97C \uB2E4\uB978 \uC774\uB984\uC73C\uB85C \uC800\uC7A5\uD574 \uB450\uC138\uC694."), vbInformation, "sanmig"
+    MsgBox msg & vbLf & vbLf & info & vbLf & vbLf & K("\uC774 \uD1B5\uD569\uBB38\uC11C\uB97C \uB2E4\uB978 \uC774\uB984\uC73C\uB85C \uC800\uC7A5\uD574 \uB450\uC138\uC694."), vbInformation, "MAKUS NEXUS AIX"
     Exit Sub
 fail:
     Application.StatusBar = False
     Application.Cursor = -4143
     Application.ScreenUpdating = True
     Application.DisplayAlerts = True
-    MsgBox K("\uCC98\uB9AC\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4:") & vbLf & Err.Description, vbCritical, "sanmig"
+    MsgBox K("\uCC98\uB9AC\uD558\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4:") & vbLf & Err.Description, vbCritical, "MAKUS NEXUS AIX"
 End Sub
 
 Private Sub ImportResult(ByVal path As String, ByVal mode As String)

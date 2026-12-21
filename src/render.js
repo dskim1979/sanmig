@@ -1,4 +1,4 @@
-// sanmig render: Korean HTML reports (plan/runbook and post-migration verification).
+// MAKUS NEXUS AIX render: Korean HTML reports (plan/runbook and post-migration verification).
 // Each report is one self-contained HTML file (inline CSS/JS, no external resources).
 (function (G) {
   'use strict';
@@ -93,13 +93,13 @@ footer{margin-top:36px;color:var(--mut);font-size:12px;border-top:1px solid var(
   })}
   var dl=document.getElementById('dlhost');
   if(dl){dl.addEventListener('click',function(){
-    var v=hs?hs.value:'';var out=['#!/bin/ksh','# sanmig 런북'+(v?' - '+v:''),'# 이 파일은 참고용입니다. 한 번에 실행하지 말고 단계별로 확인하며 복사해 쓰세요.','echo "단계별로 확인하며 실행하세요"; exit 1',''];
+    var v=hs?hs.value:'';var out=['#!/bin/ksh','# MAKUS NEXUS AIX 런북'+(v?' - '+v:''),'# 이 파일은 참고용입니다. 한 번에 실행하지 말고 단계별로 확인하며 복사해 쓰세요.','echo "단계별로 확인하며 실행하세요"; exit 1',''];
     document.querySelectorAll('.step').forEach(function(s){if(v&&s.getAttribute('data-host')!==v)return;
       out.push('# ================================================================');
       out.push('# ['+s.getAttribute('data-no')+'] '+s.getAttribute('data-host')+' ('+s.getAttribute('data-runas')+') '+s.querySelector('.title').innerText);
       out.push('# ================================================================');
       s.querySelectorAll('pre.cmd.main').forEach(function(p){out.push(p.innerText)});out.push('')});
-    var b=new Blob([out.join('\\n')],{type:'text/plain;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sanmig_runbook'+(v?'_'+v:'')+'.txt';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)
+    var b=new Blob([out.join('\\n')],{type:'text/plain;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='nexus_aix_runbook'+(v?'_'+v:'')+'.txt';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)
   })}
   var ex=document.getElementById('expand');
   if(ex){ex.addEventListener('click',function(){var open=ex.getAttribute('data-open')!=='1';document.querySelectorAll('main details').forEach(function(d){d.open=open});ex.setAttribute('data-open',open?'1':'0');ex.textContent=open?'모두 접기':'모두 펼치기'})}
@@ -122,7 +122,7 @@ footer{margin-top:36px;color:var(--mut);font-size:12px;border-top:1px solid var(
 
   function page(title, id, body, desc) {
     return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${e(title)}</title><meta name="description" content="${e(desc || '')}"><meta name="generator" content="sanmig ${S.VERSION}"><style>${CSS}</style></head>
+<title>${e(title)}</title><meta name="description" content="${e(desc || '')}"><meta name="generator" content="MAKUS NEXUS AIX ${S.VERSION}"><style>${CSS}</style></head>
 <body data-id="${e(id)}"><main>${body}</main><script>${JS}</script></body></html>`;
   }
   const kpi = (l, v, s, c) => `<div class="kpi ${c || ''}"><div class="l">${e(l)}</div><div class="v">${e(v)}</div><div class="s">${e(s || '')}</div></div>`;
@@ -160,7 +160,7 @@ footer{margin-top:36px;color:var(--mut);font-size:12px;border-top:1px solid var(
     if (!A.units.length) adv.push('수집 결과에 기존 스토리지에서 쓰이는 디스크가 없거나 수집이 부족합니다. collect.sh 결과 전체를 넣었는지 확인하세요.');
 
     const b = [];
-    b.push(`<header><div class="mut small">sanmig ${e(S.VERSION)} · AIX SAN 스토리지 이관 계획서 · ${e(stamp)}</div><h1>${e(title)}</h1>
+    b.push(`<header><div class="mut small">MAKUS NEXUS AIX ${e(S.VERSION)} · AIX SAN 스토리지 이관 계획서 · ${e(stamp)}</div><h1>${e(title)}</h1>
 <div class="mut">${e(A.hosts.map((h) => h.name + (h.role === 'vios' ? '(VIOS)' : '')).join(', '))}</div></header>`);
     b.push(`<nav class="top"><a href="#sum">요약</a><a href="#ana">분석</a><a href="#plan">이관 계획</a><a href="#lun">LUN 요청서</a><a href="#risk">위험 요소</a><a href="#pre">사전 점검</a><a href="#run">런북</a><a href="#rb">되돌리기</a><a href="#post">사후 점검</a></nav>`);
     b.push(`<h2 id="sum">요약</h2><section class="verdict ${vc}"><div class="t">${e(vt)}</div><ul>${adv.map((x) => `<li>${e(x)}</li>`).join('')}</ul></section>`);
@@ -297,7 +297,7 @@ ${s.rollback.length ? `<details class="rb"><summary>되돌리기</summary>${cmdB
     b.push('<div class="card"><table><tr><th>단계</th><th>호스트</th><th>작업</th><th>되돌리는 방법</th></tr>' + P.steps.filter((s) => s.rollback.length && s.phase >= 2).map((s) => `<tr><td class="n">${e(s.no)}</td><td class="small">${e(s.host)}</td><td class="small">${e(s.title)}</td><td class="mono small">${s.rollback.map(e).join('<br>')}</td></tr>`).join('') + '</table></div>');
     // ---- post checklist
     b.push('<h2 id="post">사후 점검 체크리스트</h2><div class="card">' + P.post.map((c) => `<div class="check"><input type="checkbox" id="${c.id}"><label for="${c.id}">${e(c.text)}</label></div>`).join('') + '</div>');
-    b.push(`<footer>sanmig ${e(S.VERSION)} · ${e(stamp)} · 이 보고서의 명령은 수집 결과를 바탕으로 만든 제안입니다. 현장 표준과 벤더 문서로 검토한 뒤 실행하세요.</footer>`);
+    b.push(`<footer>MAKUS NEXUS AIX ${e(S.VERSION)} · ${e(stamp)} · 이 보고서의 명령은 수집 결과를 바탕으로 만든 제안입니다. 현장 표준과 벤더 문서로 검토한 뒤 실행하세요.</footer>`);
     const id = 'plan-' + A.hosts.map((h) => h.name).join('-');
     return page(title, id, b.join('\n'), 'AIX SAN 스토리지 이관 분석·계획·런북');
   };
@@ -318,7 +318,7 @@ ${s.rollback.length ? `<details class="rb"><summary>되돌리기</summary>${cmdB
     if (!fails.length) for (const w of V.checks.filter((c) => c.status === 'warn').slice(0, 5)) adv.push(`${w.host} · ${w.item}: ${w.detail}`);
     if (V.verdict === 'ok') adv.push('기존 LUN 매핑 해제·보존 기간·문서 갱신을 마무리하세요.');
     const b = [];
-    b.push(`<header><div class="mut small">sanmig ${e(S.VERSION)} · AIX SAN 스토리지 이관 사후 검증 · ${e(stamp)}</div><h1>${e(title)}</h1>
+    b.push(`<header><div class="mut small">MAKUS NEXUS AIX ${e(S.VERSION)} · AIX SAN 스토리지 이관 사후 검증 · ${e(stamp)}</div><h1>${e(title)}</h1>
 <div class="mut">${e(V.A0.hosts.map((h) => h.name).join(', '))} · ${e(V.A0.oldKeys.map((k) => S.STORAGE_LABEL[k] || k).join(', '))} → ${e(V.A0.newKeys.map((k) => S.STORAGE_LABEL[k] || k).join(', ') || '신규 스토리지')}</div></header>`);
     b.push(`<section class="verdict ${vc}"><div class="t">${e(vt)}</div>${adv.length ? `<ul>${adv.map((x) => `<li>${e(x)}</li>`).join('')}</ul>` : ''}</section>`);
     b.push('<div class="grid">' + kpi('비교한 서버', sm.hosts, `사후 자료 ${sm.afterHosts}대`) + kpi('확인 항목 통과', sm.ok, '', 'ok') + kpi('경고', sm.warn, '', sm.warn ? 'warn' : '') + kpi('실패', sm.fail, '', sm.fail ? 'bad' : 'ok') +
@@ -331,7 +331,7 @@ ${s.rollback.length ? `<details class="rb"><summary>되돌리기</summary>${cmdB
       V.checks.map((c) => `<tr data-st="${c.status}"><td>${c.status === 'ok' ? badge('통과', 'ok') : c.status === 'warn' ? badge('경고', 'warn') : badge('실패', 'bad')}</td><td class="small">${e(c.host)}</td><td class="small">${e(c.cat)}</td><td>${e(c.item)}</td><td class="small">${e(c.detail)}</td></tr>`).join('') + '</table></div>');
     if (V.newErr.length) b.push('<h2>이관 후 새로 생긴 오류 로그</h2><div class="card"><table><tr><th>호스트</th><th>errpt</th></tr>' + V.newErr.map((x) => `<tr><td class="small">${e(x.host)}</td><td class="mono small">${e(x.line)}</td></tr>`).join('') + '</table></div>');
     b.push('<h2>확인 서명</h2><div class="sign"><div><div class="mut small">작업자</div></div><div><div class="mut small">스토리지 담당</div></div><div><div class="mut small">업무 담당 / 일시</div></div></div>');
-    b.push(`<footer>sanmig ${e(S.VERSION)} · ${e(stamp)} · 이관 전·후 collect.sh 결과를 비교해 만든 보고서입니다.</footer>`);
+    b.push(`<footer>MAKUS NEXUS AIX ${e(S.VERSION)} · ${e(stamp)} · 이관 전·후 collect.sh 결과를 비교해 만든 보고서입니다.</footer>`);
     return page(title, 'verify-' + V.A0.hosts.map((h) => h.name).join('-'), b.join('\n'), 'AIX SAN 스토리지 이관 사후 검증·완료 보고서');
   };
 

@@ -1,4 +1,4 @@
-// sanmig verify: compare the "before" collection with an "after" collection and
+// MAKUS NEXUS AIX verify: compare the "before" collection with an "after" collection and
 // decide whether every VG/LV/FS/NSD/ASM disk/raw device now lives on the new storage,
 // nothing went missing, and the old disks are gone.
 (function (G) {

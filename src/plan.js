@@ -1,4 +1,4 @@
-// sanmig plan: analysis -> phases, runbook steps (commands, checks, rollback), risks,
+// MAKUS NEXUS AIX plan: analysis -> phases, runbook steps (commands, checks, rollback), risks,
 // checklists and the LUN request for the storage team. Commands are only text here:
 // nothing is ever executed by this tool.
 (function (G) {
@@ -9,7 +9,7 @@
     { no: 2, key: 'prep', title: '신규 LUN 할당·인식', desc: '신규 LUN을 서버가 인식하게 하고 속성을 맞춥니다. 아직 데이터는 움직이지 않습니다.' },
     { no: 3, key: 'move', title: '데이터 이전', desc: '업무 중에 데이터를 신규 LUN으로 복제·이동합니다. 기존 LUN은 그대로 남아 있어 언제든 되돌릴 수 있습니다.' },
     { no: 4, key: 'cut', title: '기존 디스크 분리', desc: '기존 LUN에서 데이터를 떼어 내고 장치를 제거합니다. 이 단계부터는 되돌리기가 어려워지니 3단계 확인을 마친 뒤 진행하세요.' },
-    { no: 5, key: 'post', title: '사후 확인', desc: '결과를 확인하고 다시 수집해 sanmig 사후 검증으로 비교합니다.' },
+    { no: 5, key: 'post', title: '사후 확인', desc: '결과를 확인하고 다시 수집해 MAKUS NEXUS AIX 사후 검증으로 비교합니다.' },
   ];
   S.PHASES = PH;
   const CSPOC = '/usr/es/sbin/cluster/cspoc/';
@@ -97,15 +97,15 @@
       const units = A.units.filter((u) => u.hosts.includes(hn));
       const b = [], c = [];
       if (vios) {
-        b.push('# padmin 사용자로 실행', 'viosbr -backup -file sanmig_before_$(date +%Y%m%d)', 'viosbr -view -file sanmig_before_$(date +%Y%m%d).tar.gz | head -40');
+        b.push('# padmin 사용자로 실행', 'viosbr -backup -file nexus_aix_before_$(date +%Y%m%d)', 'viosbr -view -file nexus_aix_before_$(date +%Y%m%d).tar.gz | head -40');
         if (units.some((u) => u.kind === 'vios-rootvg')) b.push('backupios -file /home/padmin/backup/' + hn + '.mksysb -mksysb   # 백업 경로는 현장에 맞게 바꾸세요 (NFS 권장)');
       } else {
         if (units.some((u) => u.kind === 'rootvg')) b.push(`mksysb -i -e -X /mnt/backup/${hn}_$(date +%Y%m%d).mksysb   # /mnt/backup = NFS 등 외부 백업 경로`);
         for (const u of units.filter((u) => ['vg', 'shared-vg'].includes(u.kind) && u.primary === hn)) b.push(`savevg -r -i -f /mnt/backup/${hn}_${u.vg.name}.savevg ${u.vg.name}   # VG 구조만 백업(-r), 데이터 백업은 별도 정책으로`);
-        for (const u of units.filter((u) => u.kind === 'gpfs-fs' && u.primary === hn)) b.push(`mmbackupconfig ${u.gpfs.fs.name} -o /tmp/sanmig_${u.gpfs.fs.name}.mmbackupconfig`);
-        if (units.some((u) => u.kind === 'shared-vg' || u.kind === 'caa') && units.find((u) => (u.kind === 'shared-vg' || u.kind === 'caa') && u.primary === hn)) b.push('clmgr add snapshot sanmig_before DESCRIPTION="before SAN migration"');
+        for (const u of units.filter((u) => u.kind === 'gpfs-fs' && u.primary === hn)) b.push(`mmbackupconfig ${u.gpfs.fs.name} -o /tmp/nexus_aix_${u.gpfs.fs.name}.mmbackupconfig`);
+        if (units.some((u) => u.kind === 'shared-vg' || u.kind === 'caa') && units.find((u) => (u.kind === 'shared-vg' || u.kind === 'caa') && u.primary === hn)) b.push('clmgr add snapshot nexus_aix_before DESCRIPTION="before SAN migration"');
         const asm = units.filter((u) => u.kind === 'asm-dg' && u.primary === hn);
-        if (asm.length) b.push(`su - grid -c "asmcmd md_backup /tmp/sanmig_asm_md.bkp ${asm.map((u) => '-G ' + u.asm.dg).join(' ')}"`, '# DB 전체 백업(RMAN)은 DBA와 일정을 맞춰 따로 받으세요.');
+        if (asm.length) b.push(`su - grid -c "asmcmd md_backup /tmp/nexus_aix_asm_md.bkp ${asm.map((u) => '-G ' + u.asm.dg).join(' ')}"`, '# DB 전체 백업(RMAN)은 DBA와 일정을 맞춰 따로 받으세요.');
         if (units.some((u) => u.kind === 'raw-hdisk' || (u.vg && u.vg.oracle))) b.push('# Oracle raw 장치를 쓰는 DB: 이관 전 RMAN 전체 백업을 DBA에게 요청하세요.');
       }
       if (b.length) P.add({ phase: 1, host: hn, runAs: vios ? 'padmin' : 'root', title: '구성 백업', why: '문제가 생기면 이 백업으로 되돌립니다. 백업 파일이 서버 밖에 저장됐는지 확인하세요.', cmds: b });
@@ -184,7 +184,7 @@
       const cmds = vios ? ['# padmin', 'cfgdev', 'lsdev -type disk'] : ['cfgmgr', 'lsdev -Cc disk', 'lspv'];
       const disksToShow = vios ? viosNews.concat(news) : news;
       for (const d of disksToShow) cmds.push(vios ? `chkdev -dev ${d} -verbose | grep -E "IDENTIFIER|PHYS2VIRT|PVID|VTD"` : `lsmpio -ql ${d} | grep -E "Vendor|Capacity|Serial"; lspath -l ${d}`);
-      if (w.ph && !vios && !vscsiClient) cmds.push('lspv | grep -w None   # 새로 보이는 디스크 = PVID none, VG None', '# 신규 LUN이 보이면 collect.sh를 다시 돌려 sanmig에 넣으세요. <NEW:...> 자리에 실제 이름이 채워집니다.');
+      if (w.ph && !vios && !vscsiClient) cmds.push('lspv | grep -w None   # 새로 보이는 디스크 = PVID none, VG None', '# 신규 LUN이 보이면 collect.sh를 다시 돌려 MAKUS NEXUS AIX에 넣으세요. <NEW:...> 자리에 실제 이름이 채워집니다.');
       if (vscsiClient) {
         // vSCSI client: discovery must happen after the VIOS mapping
         P.add({ phase: 2, order: lpOrder + 5, host: h.name, runAs: 'root', title: 'VIOS 매핑 후 신규 vSCSI 디스크 인식',
@@ -256,7 +256,7 @@
     for (const u of A.units.filter((u) => u.kind === 'gpfs-fs' || u.kind === 'gpfs-tb')) {
       const isTb = u.kind === 'gpfs-tb';
       const tag = isTb ? 'tb' : u.gpfs.fs.name;
-      const file = `/tmp/sanmig_${tag}_nsd.stanza`;
+      const file = `/tmp/nexus_aix_${tag}_nsd.stanza`;
       const st = [];
       u.items.forEach((it, i) => {
         const dev = it.pair.names[u.primary];
@@ -337,7 +337,7 @@
           why: 'VG에 디스크만 추가합니다. 데이터는 아직 움직이지 않습니다.' + (lim ? ' ' + lim.why : ''),
           cmds: pre.concat(lim ? lim.cmds : [], [`extendvg ${vg.name} ${NEW.join(' ')}`, `lsvg -p ${vg.name}`]),
           verify: [`lsvg -p ${vg.name} 에 신규 디스크가 active로 보임`], rollback: [`reducevg ${vg.name} ${NEW.join(' ')}`] });
-        const cmds = [`mirrorvg -s ${vg.name} ${NEW.join(' ')}`, `nohup syncvg -P 8 -v ${vg.name} > /tmp/sanmig_syncvg_${vg.name}.log 2>&1 &`,
+        const cmds = [`mirrorvg -s ${vg.name} ${NEW.join(' ')}`, `nohup syncvg -P 8 -v ${vg.name} > /tmp/nexus_aix_syncvg_${vg.name}.log 2>&1 &`,
           `# 진행 확인: 아래 값이 0이 될 때까지 반복`, `lsvg ${vg.name} | grep STALE`];
         if (root) cmds.push(`bosboot -ad /dev/${NEW[0]}`, `bootlist -m normal ${NEW[0]} ${OLD[0]}`, 'bootlist -m normal -o');
         P.add({ phase: 3, host: hn, runAs: 'root', unit: u.id, title: `${vg.name}: 미러 생성·동기화`,
@@ -367,7 +367,7 @@
       }
       case 'gpfs-fs': {
         const fs = u.gpfs.fs;
-        const file = `/tmp/sanmig_${fs.name}_nsd.stanza`;
+        const file = `/tmp/nexus_aix_${fs.name}_nsd.stanza`;
         const oldList = u.items.map((it) => it.role.nsd).join(';');
         const nodes = u.hosts.join(',');
         u.method = 'mmadddisk + empty + restripe';
@@ -377,7 +377,7 @@
           verify: [`mmlsdisk ${fs.name} -L: 신규 NSD ready/up`], rollback: [`mmdeldisk ${fs.name} "${u.items.map((it) => it.newNsd).join(';')}"`] });
         P.add({ phase: 3, host: hn, runAs: 'root', unit: u.id, title: `${fs.name}: 기존 NSD 비우기 (데이터 이동)`,
           why: `기존 NSD를 empty 상태로 바꿔 새 데이터가 쌓이지 않게 하고, mmrestripefs -r로 데이터를 신규 NSD로 옮깁니다. 중단돼도 다시 실행하면 이어서 진행합니다. 데이터 이동량은 최대 ${S.fmtMB(sizeMB)}, 참고 시간 ${est(sizeMB, 300)}. I/O 부하가 생기니 -N으로 작업 노드를 정하세요.`,
-          cmds: [`mmchdisk ${fs.name} empty -d ${q(oldList)}`, `nohup mmrestripefs ${fs.name} -r -N ${nodes} > /tmp/sanmig_restripe_${fs.name}.log 2>&1 &`, `mmlsdisk ${fs.name} -L`, `mmdf ${fs.name}   # 기존 NSD의 사용량이 0에 가까워지는지 확인`].concat(repNote(fs)),
+          cmds: [`mmchdisk ${fs.name} empty -d ${q(oldList)}`, `nohup mmrestripefs ${fs.name} -r -N ${nodes} > /tmp/nexus_aix_restripe_${fs.name}.log 2>&1 &`, `mmlsdisk ${fs.name} -L`, `mmdf ${fs.name}   # 기존 NSD의 사용량이 0에 가까워지는지 확인`].concat(repNote(fs)),
           verify: [`mmdf ${fs.name}: 기존 NSD free = 거의 전체`, `mmlsdisk ${fs.name} -L: 기존 NSD 상태 emptied`],
           rollback: [`mmchdisk ${fs.name} start -d ${q(oldList)}   # 또는 resume; 기존 NSD를 다시 쓰게 함`] });
         return;
@@ -622,8 +622,8 @@
         if (u.kind === 'asm-dg' && u.primary === hn) c.push('su - grid -c "asmcmd lsdsk -k"');
       }
       if (units.some((u) => u.kind === 'shared-vg' || u.kind === 'caa')) c.push('/usr/es/sbin/cluster/utilities/clRGinfo', 'clmgr verify cluster');
-      const c2 = S.uniq(c).concat(['', '# 다시 수집해서 sanmig "사후 검증" 탭에 넣으세요', `ksh collect.sh > /tmp/sanmig_${hn}_after.txt 2>&1`]);
-      P.add({ phase: 5, host: hn, runAs: vios ? 'root (oem_setup_env)' : 'root', title: '이관 결과 확인·재수집', cmds: c2, verify: ['sanmig 사후 검증 결과 "완료"'] });
+      const c2 = S.uniq(c).concat(['', '# 다시 수집해서 MAKUS NEXUS AIX "사후 검증" 탭에 넣으세요', `ksh collect.sh > /tmp/nexus_aix_${hn}_after.txt 2>&1`]);
+      P.add({ phase: 5, host: hn, runAs: vios ? 'root (oem_setup_env)' : 'root', title: '이관 결과 확인·재수집', cmds: c2, verify: ['MAKUS NEXUS AIX 사후 검증 결과 "완료"'] });
       if (units.some((u) => u.kind === 'vios-rootvg')) {
         // boot test while rootvg is still mirrored: if the new disk does not boot, firmware falls back to the old one
         P.add({ phase: 3, order: 90, host: hn, runAs: 'padmin', downtime: true, title: 'VIOS 신규 디스크로 부팅 시험 (미러 상태, 정비 창, 권장)',
@@ -754,7 +754,7 @@
     }
     for (const u of A.units) {
       const where = u.title;
-      if (u.placeholders) R('mid', where, '신규 LUN이 아직 보이지 않아 명령에 <NEW:...> 자리표시자가 있습니다.', '신규 LUN 매핑·cfgmgr 후 collect.sh를 다시 돌려 sanmig에 넣으면 실제 이름으로 바뀝니다.');
+      if (u.placeholders) R('mid', where, '신규 LUN이 아직 보이지 않아 명령에 <NEW:...> 자리표시자가 있습니다.', '신규 LUN 매핑·cfgmgr 후 collect.sh를 다시 돌려 MAKUS NEXUS AIX에 넣으면 실제 이름으로 바뀝니다.');
       if (u.kind === 'gpfs-fs' && u.gpfs.fs.maxDiskMB) for (const it of u.items) {
         const max = u.gpfs.fs.maxDiskMB[it.role.pool || 'system'];
         const sz = it.pair && it.pair.lun ? it.pair.lun.sizeMB : null;
@@ -854,7 +854,7 @@
     if (P.involved.some((hn) => A.by[hn].npivVios && A.by[hn].npivVios.length)) pre.push('NPIV: 가상 WWPN 쌍(활성/대기) 모두 조닝');
     if (A.hosts.some((h) => h.pkgs.sddpcm)) pre.push('SDDPCM 환경: 신규 LUN을 어떤 드라이버로 쓸지(전환 시점) 결정했다');
     const post = [
-      'sanmig 사후 검증 결과가 "완료"다 (모든 VG/LV/FS/NSD/ASM 디스크가 신규 스토리지에 있음)',
+      'MAKUS NEXUS AIX 사후 검증 결과가 "완료"다 (모든 VG/LV/FS/NSD/ASM 디스크가 신규 스토리지에 있음)',
       '모든 파일시스템이 이전과 같은 크기로 마운트돼 있다',
       'lspath에 Enabled가 아닌 경로가 없다',
       'errpt에 이관 이후 새 디스크/FC 오류가 없다',
