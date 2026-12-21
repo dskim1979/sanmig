@@ -101,7 +101,7 @@ footer{margin-top:36px;color:var(--mut);font-size:12px;border-top:1px solid var(
       out.push('# ['+s.getAttribute('data-no')+'] '+s.getAttribute('data-host')+' ('+s.getAttribute('data-runas')+') '+s.querySelector('.title').innerText);
       out.push('# ================================================================');
       s.querySelectorAll('pre.cmd.main').forEach(function(p){out.push(p.innerText)});out.push('')});
-    var b=new Blob([out.join('\n')],{type:'text/plain;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='nexus_aix_runbook'+(v?'_'+v:'')+'.txt';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)
+    var b=new Blob([out.join('\n')],{type:'text/plain;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='nxaix_runbook'+(v?'_'+v:'')+'.txt';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)
   })}
   var ex=document.getElementById('expand');
   if(ex){ex.addEventListener('click',function(){var open=ex.getAttribute('data-open')!=='1';document.querySelectorAll('main details').forEach(function(d){d.open=open});ex.setAttribute('data-open',open?'1':'0');ex.textContent=open?'모두 접기':'모두 펼치기'})}

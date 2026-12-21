@@ -97,15 +97,15 @@
       const units = A.units.filter((u) => u.hosts.includes(hn));
       const b = [], c = [];
       if (vios) {
-        b.push('# padmin 사용자로 실행', 'viosbr -backup -file nexus_aix_before_$(date +%Y%m%d)', 'viosbr -view -file nexus_aix_before_$(date +%Y%m%d).tar.gz | head -40');
+        b.push('# padmin 사용자로 실행', 'viosbr -backup -file nxaix_before_$(date +%Y%m%d)', 'viosbr -view -file nxaix_before_$(date +%Y%m%d).tar.gz | head -40');
         if (units.some((u) => u.kind === 'vios-rootvg')) b.push('backupios -file /home/padmin/backup/' + hn + '.mksysb -mksysb   # 백업 경로는 현장에 맞게 바꾸세요 (NFS 권장)');
       } else {
         if (units.some((u) => u.kind === 'rootvg')) b.push(`mksysb -i -e -X /mnt/backup/${hn}_$(date +%Y%m%d).mksysb   # /mnt/backup = NFS 등 외부 백업 경로`);
         for (const u of units.filter((u) => ['vg', 'shared-vg'].includes(u.kind) && u.primary === hn)) b.push(`savevg -r -i -f /mnt/backup/${hn}_${u.vg.name}.savevg ${u.vg.name}   # VG 구조만 백업(-r), 데이터 백업은 별도 정책으로`);
-        for (const u of units.filter((u) => u.kind === 'gpfs-fs' && u.primary === hn)) b.push(`mmbackupconfig ${u.gpfs.fs.name} -o /tmp/nexus_aix_${u.gpfs.fs.name}.mmbackupconfig`);
-        if (units.some((u) => u.kind === 'shared-vg' || u.kind === 'caa') && units.find((u) => (u.kind === 'shared-vg' || u.kind === 'caa') && u.primary === hn)) b.push('clmgr add snapshot nexus_aix_before DESCRIPTION="before SAN migration"');
+        for (const u of units.filter((u) => u.kind === 'gpfs-fs' && u.primary === hn)) b.push(`mmbackupconfig ${u.gpfs.fs.name} -o /tmp/nxaix_${u.gpfs.fs.name}.mmbackupconfig`);
+        if (units.some((u) => u.kind === 'shared-vg' || u.kind === 'caa') && units.find((u) => (u.kind === 'shared-vg' || u.kind === 'caa') && u.primary === hn)) b.push('clmgr add snapshot nxaix_before DESCRIPTION="before SAN migration"');
         const asm = units.filter((u) => u.kind === 'asm-dg' && u.primary === hn);
-        if (asm.length) b.push(`su - grid -c "asmcmd md_backup /tmp/nexus_aix_asm_md.bkp ${asm.map((u) => '-G ' + u.asm.dg).join(' ')}"`, '# DB 전체 백업(RMAN)은 DBA와 일정을 맞춰 따로 받으세요.');
+        if (asm.length) b.push(`su - grid -c "asmcmd md_backup /tmp/nxaix_asm_md.bkp ${asm.map((u) => '-G ' + u.asm.dg).join(' ')}"`, '# DB 전체 백업(RMAN)은 DBA와 일정을 맞춰 따로 받으세요.');
         if (units.some((u) => u.kind === 'raw-hdisk' || (u.vg && u.vg.oracle))) b.push('# Oracle raw 장치를 쓰는 DB: 이관 전 RMAN 전체 백업을 DBA에게 요청하세요.');
       }
       if (b.length) P.add({ phase: 1, host: hn, runAs: vios ? 'padmin' : 'root', title: '구성 백업', why: '문제가 생기면 이 백업으로 되돌립니다. 백업 파일이 서버 밖에 저장됐는지 확인하세요.', cmds: b });
@@ -256,7 +256,7 @@
     for (const u of A.units.filter((u) => u.kind === 'gpfs-fs' || u.kind === 'gpfs-tb')) {
       const isTb = u.kind === 'gpfs-tb';
       const tag = isTb ? 'tb' : u.gpfs.fs.name;
-      const file = `/tmp/nexus_aix_${tag}_nsd.stanza`;
+      const file = `/tmp/nxaix_${tag}_nsd.stanza`;
       const st = [];
       u.items.forEach((it, i) => {
         const dev = it.pair.names[u.primary];
@@ -337,7 +337,7 @@
           why: 'VG에 디스크만 추가합니다. 데이터는 아직 움직이지 않습니다.' + (lim ? ' ' + lim.why : ''),
           cmds: pre.concat(lim ? lim.cmds : [], [`extendvg ${vg.name} ${NEW.join(' ')}`, `lsvg -p ${vg.name}`]),
           verify: [`lsvg -p ${vg.name} 에 신규 디스크가 active로 보임`], rollback: [`reducevg ${vg.name} ${NEW.join(' ')}`] });
-        const cmds = [`mirrorvg -s ${vg.name} ${NEW.join(' ')}`, `nohup syncvg -P 8 -v ${vg.name} > /tmp/nexus_aix_syncvg_${vg.name}.log 2>&1 &`,
+        const cmds = [`mirrorvg -s ${vg.name} ${NEW.join(' ')}`, `nohup syncvg -P 8 -v ${vg.name} > /tmp/nxaix_syncvg_${vg.name}.log 2>&1 &`,
           `# 진행 확인: 아래 값이 0이 될 때까지 반복`, `lsvg ${vg.name} | grep STALE`];
         if (root) cmds.push(`bosboot -ad /dev/${NEW[0]}`, `bootlist -m normal ${NEW[0]} ${OLD[0]}`, 'bootlist -m normal -o');
         P.add({ phase: 3, host: hn, runAs: 'root', unit: u.id, title: `${vg.name}: 미러 생성·동기화`,
@@ -367,7 +367,7 @@
       }
       case 'gpfs-fs': {
         const fs = u.gpfs.fs;
-        const file = `/tmp/nexus_aix_${fs.name}_nsd.stanza`;
+        const file = `/tmp/nxaix_${fs.name}_nsd.stanza`;
         const oldList = u.items.map((it) => it.role.nsd).join(';');
         const nodes = u.hosts.join(',');
         u.method = 'mmadddisk + empty + restripe';
@@ -377,7 +377,7 @@
           verify: [`mmlsdisk ${fs.name} -L: 신규 NSD ready/up`], rollback: [`mmdeldisk ${fs.name} "${u.items.map((it) => it.newNsd).join(';')}"`] });
         P.add({ phase: 3, host: hn, runAs: 'root', unit: u.id, title: `${fs.name}: 기존 NSD 비우기 (데이터 이동)`,
           why: `기존 NSD를 empty 상태로 바꿔 새 데이터가 쌓이지 않게 하고, mmrestripefs -r로 데이터를 신규 NSD로 옮깁니다. 중단돼도 다시 실행하면 이어서 진행합니다. 데이터 이동량은 최대 ${S.fmtMB(sizeMB)}, 참고 시간 ${est(sizeMB, 300)}. I/O 부하가 생기니 -N으로 작업 노드를 정하세요.`,
-          cmds: [`mmchdisk ${fs.name} empty -d ${q(oldList)}`, `nohup mmrestripefs ${fs.name} -r -N ${nodes} > /tmp/nexus_aix_restripe_${fs.name}.log 2>&1 &`, `mmlsdisk ${fs.name} -L`, `mmdf ${fs.name}   # 기존 NSD의 사용량이 0에 가까워지는지 확인`].concat(repNote(fs)),
+          cmds: [`mmchdisk ${fs.name} empty -d ${q(oldList)}`, `nohup mmrestripefs ${fs.name} -r -N ${nodes} > /tmp/nxaix_restripe_${fs.name}.log 2>&1 &`, `mmlsdisk ${fs.name} -L`, `mmdf ${fs.name}   # 기존 NSD의 사용량이 0에 가까워지는지 확인`].concat(repNote(fs)),
           verify: [`mmdf ${fs.name}: 기존 NSD free = 거의 전체`, `mmlsdisk ${fs.name} -L: 기존 NSD 상태 emptied`],
           rollback: [`mmchdisk ${fs.name} start -d ${q(oldList)}   # 또는 resume; 기존 NSD를 다시 쓰게 함`] });
         return;
@@ -622,7 +622,7 @@
         if (u.kind === 'asm-dg' && u.primary === hn) c.push('su - grid -c "asmcmd lsdsk -k"');
       }
       if (units.some((u) => u.kind === 'shared-vg' || u.kind === 'caa')) c.push('/usr/es/sbin/cluster/utilities/clRGinfo', 'clmgr verify cluster');
-      const c2 = S.uniq(c).concat(['', '# 다시 수집해서 MAKUS NEXUS AIX "사후 검증" 탭에 넣으세요', `ksh collect.sh > /tmp/nexus_aix_${hn}_after.txt 2>&1`]);
+      const c2 = S.uniq(c).concat(['', '# 다시 수집해서 MAKUS NEXUS AIX "사후 검증" 탭에 넣으세요', `ksh collect.sh > /tmp/nxaix_${hn}_after.txt 2>&1`]);
       P.add({ phase: 5, host: hn, runAs: vios ? 'root (oem_setup_env)' : 'root', title: '이관 결과 확인·재수집', cmds: c2, verify: ['MAKUS NEXUS AIX 사후 검증 결과 "완료"'] });
       if (units.some((u) => u.kind === 'vios-rootvg')) {
         // boot test while rootvg is still mirrored: if the new disk does not boot, firmware falls back to the old one

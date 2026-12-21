@@ -3,25 +3,25 @@
 # MAKUS NEXUS AIX collect.sh  -  AIX / VIOS SAN 이관용 정보 수집 스크립트 (읽기 전용)
 #
 #   사용법 (root로 실행, VIOS는 padmin에서 oem_setup_env 후 실행):
-#       ksh collect.sh > /tmp/nexus_aix_$(hostname)_$(date +%Y%m%d%H%M).txt 2>&1
+#       ksh collect.sh > /tmp/nxaix_$(hostname)_$(date +%Y%m%d%H%M).txt 2>&1
 #
 #   이 스크립트는 조회 명령(ls*, query, -L 등)만 실행합니다.
 #   장치 속성 변경, cfgmgr, 디스크 쓰기 같은 상태 변경 명령은 절대 실행하지 않습니다.
 #
 #   환경 변수 (선택):
-#       NEXUS_AIX_NO_GPFS=1      GPFS 명령을 건너뜀 (GPFS가 응답하지 않을 때)
-#       NEXUS_AIX_NO_ORACLE=1    Oracle/ASM 조회(su - grid ...)를 건너뜀
-#       NEXUS_AIX_ORA_DIRS="/oradata /u01/oradata"   raw 장치 심볼릭 링크를 찾을 디렉터리
-#       NEXUS_AIX_NO_PRTCONF=1   prtconf를 건너뜀 (느린 시스템)
+#       NXAIX_NO_GPFS=1      GPFS 명령을 건너뜀 (GPFS가 응답하지 않을 때)
+#       NXAIX_NO_ORACLE=1    Oracle/ASM 조회(su - grid ...)를 건너뜀
+#       NXAIX_ORA_DIRS="/oradata /u01/oradata"   raw 장치 심볼릭 링크를 찾을 디렉터리
+#       NXAIX_NO_PRTCONF=1   prtconf를 건너뜀 (느린 시스템)
 #   예전 이름 SANMIG_NO_GPFS 등도 그대로 쓸 수 있습니다.
 #   출력의 "#@sanmig" 표시는 예전 분석기도 읽을 수 있게 남겨 둔 파일 형식입니다.
 # =============================================================================
 
 FORMAT_VERSION=1
-NO_GPFS=${NEXUS_AIX_NO_GPFS:-$SANMIG_NO_GPFS}
-NO_ORACLE=${NEXUS_AIX_NO_ORACLE:-$SANMIG_NO_ORACLE}
-NO_PRTCONF=${NEXUS_AIX_NO_PRTCONF:-$SANMIG_NO_PRTCONF}
-ORADIRS=${NEXUS_AIX_ORA_DIRS:-$SANMIG_ORA_DIRS}
+NO_GPFS=${NXAIX_NO_GPFS:-$SANMIG_NO_GPFS}
+NO_ORACLE=${NXAIX_NO_ORACLE:-$SANMIG_NO_ORACLE}
+NO_PRTCONF=${NXAIX_NO_PRTCONF:-$SANMIG_NO_PRTCONF}
+ORADIRS=${NXAIX_ORA_DIRS:-$SANMIG_ORA_DIRS}
 PATH=/usr/bin:/usr/sbin:/etc:/sbin:/usr/lpp/mmfs/bin:/usr/es/sbin/cluster/utilities:/usr/es/sbin/cluster/sbin:/usr/ios/cli:$PATH
 LANG=C
 LC_ALL=C

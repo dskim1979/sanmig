@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 케이스별 작업 절차 PPT (docs/nexus-aix-procedures.pptx) 생성기.
+// 케이스별 작업 절차 PPT (docs/nxaix-procedures.pptx) 생성기.
 // 프로젝트 자체는 외부 패키지가 없으므로, 이 스크립트를 돌릴 때만 pptxgenjs가 필요합니다:
 //   npm install --no-save pptxgenjs && node tools/make-deck.js
 // 명령 예시는 MAKUS NEXUS AIX 엔진이 예제 환경(test/fixtures)에 대해 만든 런북에서 가져왔습니다.
@@ -7,7 +7,7 @@
 const path = require('path');
 const pptxgen = require('pptxgenjs');
 
-const OUT = path.join(__dirname, '..', 'docs', 'nexus-aix-procedures.pptx');
+const OUT = path.join(__dirname, '..', 'docs', 'nxaix-procedures.pptx');
 const THEME = {
   name: 'MAKUS NEXUS AIX',
   headFontFace: '맑은 고딕',
@@ -197,7 +197,7 @@ slideNo++;
   });
   s.addText([
     { text: '서버에서 실행하는 것: ', options: { bold: true, color: C.text1 } },
-    { text: 'ksh collect.sh > /tmp/nexus_aix_$(hostname).txt 2>&1', options: { fontFace: MONO, color: C.accent1 } },
+    { text: 'ksh collect.sh > /tmp/nxaix_$(hostname).txt 2>&1', options: { fontFace: MONO, color: C.accent1 } },
     { text: '   (VIOS는 padmin → oem_setup_env 후)', options: { color: C.accent5 } },
   ], { x: MX, y: 5.45, w: CW, h: 0.9, shape: SH.roundRect, rectRadius: 0.08, fill: { color: C.background2 }, fontSize: 15, valign: 'middle', margin: [0.1, 0.25, 0.1, 0.25], objectName: objName('collect') });
 }
@@ -259,10 +259,10 @@ pres.addSection({ title: '공통 절차' });
     ['환경', '백업 명령'],
     ['LPAR rootvg', 'mksysb -i /backup/<host>.mksysb'],
     ['데이터 VG', 'savevg -r -i -f /backup/<host>_<vg>.savevg <vg>   (구조만)'],
-    ['VIOS', 'viosbr -backup -file nexus_aix_before\nbackupios -file /home/padmin/backup/<vios>.mksysb -mksysb'],
-    ['GPFS', 'mmbackupconfig <fs> -o /tmp/nexus_aix_<fs>.mmbackupconfig'],
-    ['Oracle ASM', 'su - grid -c "asmcmd md_backup /tmp/nexus_aix_asm_md.bkp -G DATA"'],
-    ['PowerHA', 'clmgr add snapshot nexus_aix_before'],
+    ['VIOS', 'viosbr -backup -file nxaix_before\nbackupios -file /home/padmin/backup/<vios>.mksysb -mksysb'],
+    ['GPFS', 'mmbackupconfig <fs> -o /tmp/nxaix_<fs>.mmbackupconfig'],
+    ['Oracle ASM', 'su - grid -c "asmcmd md_backup /tmp/nxaix_asm_md.bkp -G DATA"'],
+    ['PowerHA', 'clmgr add snapshot nxaix_before'],
   ].map((r, i) => (i ? [r[0], { text: r[1], options: { fontFace: MONO, fontSize: 12, fill: { color: i % 2 ? HEX.lt1 : HEX.lt2 } } }] : r)), MX, 1.8, 8.0, [1.9, 6.1], { fontSize: 14 });
   card(s, '상태 점검 (문제가 있으면 먼저 해결)', [
     'errpt에 디스크·FC PERM 오류 없음',
@@ -552,7 +552,7 @@ caseSlide({
   flow: ['viosbr·backupios', 'extendvg -f', 'mirrorios -defer', 'unmirrorios', 'reducevg', 'bootlist·bosboot'],
   code: [
     '# padmin',
-    'viosbr -backup -file nexus_aix_before',
+    'viosbr -backup -file nxaix_before',
     'backupios -file /home/padmin/backup/vios2.mksysb -mksysb',
     'extendvg -f rootvg hdisk5',
     'mirrorios -defer -f hdisk5',

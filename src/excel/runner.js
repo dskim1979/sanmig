@@ -1,6 +1,6 @@
 // MAKUS NEXUS AIX Excel edition runner.
 // The VBA macro writes run.html = [input blocks] + [engine + this file] and opens it with
-// headless Edge/Chrome (--dump-dom). This script runs the same engine as nexus-aix.html and
+// headless Edge/Chrome (--dump-dom). This script runs the same engine as nxaix.html and
 // replaces the page with "SANMIG_B64:<xlsx as base64>:SANMIG_END SANMIG_INFO:<summary>:SANMIG_END".
 (function () {
   'use strict';

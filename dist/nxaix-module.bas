@@ -1,15 +1,15 @@
-Attribute VB_Name = "nexus_aix"
+Attribute VB_Name = "nxaix"
 Option Explicit
 
 ' MAKUS NEXUS AIX Excel edition.
-' The analysis engine is the same JavaScript as nexus-aix.html. It is stored in the hidden
+' The analysis engine is the same JavaScript as nxaix.html. It is stored in the hidden
 ' sheet "_engine" and runs in headless Microsoft Edge (or Chrome) on this PC.
 ' Nothing is sent anywhere. This macro never runs any command on AIX.
 '
 ' Build note: string literals with Korean text are converted to K("\uXXXX") calls by
 ' build.js so that this module is pure ASCII and imports on any Windows code page.
 
-Private Const MARK As String = "### nexus-aix-file: "
+Private Const MARK As String = "### nxaix-file: "
 Private Const OLD_MARK As String = "### sanmig-file: "   ' input sheets filled by sanmig 1.0.0
 Private Const FIRST_ROW As Long = 4
 Private Const MAX_COLS As Long = 30
@@ -215,13 +215,13 @@ Private Sub RunAndImport(ByVal mode As String)
     Set fso = CreateObject("Scripting.FileSystemObject")
     exe = FindBrowser()
     If exe = "" Then
-        MsgBox K("Microsoft Edge \uB610\uB294 Chrome\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.") & vbLf & K("MAKUS NEXUS AIX \uC5D1\uC140\uD310\uC740 \uBD84\uC11D \uC5D4\uC9C4\uC744 PC\uC758 Edge\uB85C \uC2E4\uD589\uD569\uB2C8\uB2E4. Edge\uAC00 \uC124\uCE58\uB41C Windows PC\uC5D0\uC11C \uC0AC\uC6A9\uD558\uAC70\uB098, nexus-aix.html\uC744 \uC4F0\uC138\uC694."), vbCritical, "MAKUS NEXUS AIX"
+        MsgBox K("Microsoft Edge \uB610\uB294 Chrome\uC744 \uCC3E\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4.") & vbLf & K("MAKUS NEXUS AIX \uC5D1\uC140\uD310\uC740 \uBD84\uC11D \uC5D4\uC9C4\uC744 PC\uC758 Edge\uB85C \uC2E4\uD589\uD569\uB2C8\uB2E4. Edge\uAC00 \uC124\uCE58\uB41C Windows PC\uC5D0\uC11C \uC0AC\uC6A9\uD558\uAC70\uB098, nxaix.html\uC744 \uC4F0\uC138\uC694."), vbCritical, "MAKUS NEXUS AIX"
         Exit Sub
     End If
     On Error GoTo fail
     Application.Cursor = 2   ' xlWait
     Application.StatusBar = K("MAKUS NEXUS AIX: \uC785\uB825\uC744 \uC900\uBE44\uD558\uB294 \uC911...")
-    folder = fso.GetSpecialFolder(2).Path & "\nexus-aix"
+    folder = fso.GetSpecialFolder(2).Path & "\nxaix"
     If Not fso.FolderExists(folder) Then fso.CreateFolder folder
     outTxt = folder & "\out.txt"
     errTxt = folder & "\err.txt"

@@ -1,15 +1,15 @@
-Attribute VB_Name = "nexus_aix"
+Attribute VB_Name = "nxaix"
 Option Explicit
 
 ' MAKUS NEXUS AIX Excel edition.
-' The analysis engine is the same JavaScript as nexus-aix.html. It is stored in the hidden
+' The analysis engine is the same JavaScript as nxaix.html. It is stored in the hidden
 ' sheet "_engine" and runs in headless Microsoft Edge (or Chrome) on this PC.
 ' Nothing is sent anywhere. This macro never runs any command on AIX.
 '
 ' Build note: string literals with Korean text are converted to K("\uXXXX") calls by
 ' build.js so that this module is pure ASCII and imports on any Windows code page.
 
-Private Const MARK As String = "### nexus-aix-file: "
+Private Const MARK As String = "### nxaix-file: "
 Private Const OLD_MARK As String = "### sanmig-file: "   ' input sheets filled by sanmig 1.0.0
 Private Const FIRST_ROW As Long = 4
 Private Const MAX_COLS As Long = 30
@@ -215,13 +215,13 @@ Private Sub RunAndImport(ByVal mode As String)
     Set fso = CreateObject("Scripting.FileSystemObject")
     exe = FindBrowser()
     If exe = "" Then
-        MsgBox "Microsoft Edge 또는 Chrome을 찾지 못했습니다." & vbLf & "MAKUS NEXUS AIX 엑셀판은 분석 엔진을 PC의 Edge로 실행합니다. Edge가 설치된 Windows PC에서 사용하거나, nexus-aix.html을 쓰세요.", vbCritical, "MAKUS NEXUS AIX"
+        MsgBox "Microsoft Edge 또는 Chrome을 찾지 못했습니다." & vbLf & "MAKUS NEXUS AIX 엑셀판은 분석 엔진을 PC의 Edge로 실행합니다. Edge가 설치된 Windows PC에서 사용하거나, nxaix.html을 쓰세요.", vbCritical, "MAKUS NEXUS AIX"
         Exit Sub
     End If
     On Error GoTo fail
     Application.Cursor = 2   ' xlWait
     Application.StatusBar = "MAKUS NEXUS AIX: 입력을 준비하는 중..."
-    folder = fso.GetSpecialFolder(2).Path & "\nexus-aix"
+    folder = fso.GetSpecialFolder(2).Path & "\nxaix"
     If Not fso.FolderExists(folder) Then fso.CreateFolder folder
     outTxt = folder & "\out.txt"
     errTxt = folder & "\err.txt"

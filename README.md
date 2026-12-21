@@ -10,14 +10,14 @@ AIX 서버의 디스크를 다른 SAN 스토리지(또는 같은 스토리지의
 - 사전·사후 체크리스트, 위험 목록
 - 이관 후 완료 보고서: 이관 전·후 수집 결과를 비교해서 통과·경고·실패를 판정
 
-> 1.1.0부터 이름이 sanmig에서 MAKUS NEXUS AIX(`nexus-aix`)로 바뀌었습니다. 기능과 분석 결과는 같습니다.
+> 1.1.0부터 이름이 sanmig에서 MAKUS NEXUS AIX(`nxaix`)로 바뀌었습니다. 기능과 분석 결과는 같습니다.
 > sanmig 때 수집한 파일, sanmig 엑셀판의 입력 시트, `SANMIG_NO_GPFS` 같은 예전 환경 변수를 그대로 쓸 수 있습니다.
 > 이미 받아 둔 `sanmig.html`, `sanmig.xlsm`도 계속 동작하고, 새 `collect.sh`의 결과를 읽습니다.
-> 진행 중인 이관은 처음에 쓴 버전으로 끝내세요. 새 런북은 백업·스탠자 파일 이름이 `sanmig_*`에서 `nexus_aix_*`로 바뀌어 있습니다.
+> 진행 중인 이관은 처음에 쓴 버전으로 끝내세요. 새 런북은 백업·스탠자 파일 이름이 `sanmig_*`에서 `nxaix_*`로 바뀌어 있습니다.
 
 쓰는 방법은 두 가지이고, 결과는 같습니다 (같은 분석 엔진).
 
-| | `dist/nexus-aix.html` (브라우저) | `dist/nexus-aix.xlsm` (엑셀) |
+| | `dist/nxaix.html` (브라우저) | `dist/nxaix.xlsm` (엑셀) |
 |---|---|---|
 | 쓰는 법 | 브라우저로 열고 파일을 끌어다 놓기 | 엑셀로 열고 버튼 누르기 |
 | 결과 | 화면 보고서, HTML 저장, **엑셀로 저장(.xlsx)** | 같은 통합문서 안에 결과 시트가 생김 |
@@ -34,8 +34,8 @@ AIX 서버의 디스크를 다른 SAN 스토리지(또는 같은 스토리지의
 | 파일 | 어디로 | 용도 |
 |---|---|---|
 | [`collect.sh`](collect.sh) | AIX 서버 | 구성 조회 스크립트 (조회만, 아무것도 바꾸지 않음) |
-| [`dist/nexus-aix.xlsm`](dist/nexus-aix.xlsm) | 작업자 PC | 엑셀판 (버튼으로 계획·완료 보고서) |
-| [`dist/nexus-aix.html`](dist/nexus-aix.html) | 작업자 PC | 브라우저판 (엑셀판을 못 쓸 때, 엑셀로 저장 가능) |
+| [`dist/nxaix.xlsm`](dist/nxaix.xlsm) | 작업자 PC | 엑셀판 (버튼으로 계획·완료 보고서) |
+| [`dist/nxaix.html`](dist/nxaix.html) | 작업자 PC | 브라우저판 (엑셀판을 못 쓸 때, 엑셀로 저장 가능) |
 
 GitHub 화면에서 파일을 열고 오른쪽 위 **Download raw file** 버튼으로 받으면 됩니다.
 
@@ -43,9 +43,9 @@ GitHub 화면에서 파일을 열고 오른쪽 위 **Download raw file** 버튼�
 
 1. **수집**: 이관할 모든 서버(LPAR, VIOS, 클러스터의 모든 노드)에서 root로 실행합니다. VIOS는 padmin 접속 후 `oem_setup_env`를 먼저 실행합니다.
    ```bash
-   ksh /tmp/collect.sh > /tmp/nexus_aix_$(hostname).txt 2>&1
+   ksh /tmp/collect.sh > /tmp/nxaix_$(hostname).txt 2>&1
    ```
-   서버마다 생긴 `nexus_aix_서버이름.txt`를 PC로 가져옵니다.
+   서버마다 생긴 `nxaix_서버이름.txt`를 PC로 가져옵니다.
 2. **계획**: 엑셀판에서 **① 이관 전 파일 불러오기** → **② 계획 만들기**를 누릅니다. 브라우저판이면 파일을 끌어다 놓고 **분석하고 계획 만들기**를 누릅니다.
 3. **LUN 요청**: "LUN요청서" 시트(또는 표)를 스토리지 담당자에게 보냅니다.
 4. **런북 확정**: 신규 LUN이 매핑되면 서버에서 `cfgmgr`(VIOS는 `cfgdev`)를 실행하고 1번처럼 다시 수집합니다. 엑셀판에서 **입력 모두 지우기** → **①** → **②** 를 누르면 실제 디스크 이름이 채워진 런북이 나옵니다.
@@ -54,7 +54,7 @@ GitHub 화면에서 파일을 열고 오른쪽 위 **Download raw file** 버튼�
 
 ### 케이스별 작업 절차서 (PPT)
 
-[`docs/nexus-aix-procedures.pptx`](docs/nexus-aix-procedures.pptx): 25장짜리 작업 절차서입니다. 교육이나 작업 전 회의 자료로 씁니다.
+[`docs/nxaix-procedures.pptx`](docs/nxaix-procedures.pptx): 25장짜리 작업 절차서입니다. 교육이나 작업 전 회의 자료로 씁니다.
 
 - 공통 5단계 (사전 점검·백업 → 신규 LUN 할당·인식 → 데이터 이전 → 기존 디스크 분리 → 사후 확인)
 - 13개 케이스별 흐름, 명령, 확인 방법, 되돌리기 방법
@@ -97,13 +97,13 @@ GitHub 화면에서 파일을 열고 오른쪽 위 **Download raw file** 버튼�
 
 ```
 collect.sh          서버에서 돌리는 수집 스크립트 (ksh, 조회만)
-dist/nexus-aix.html  이 파일 하나만 PC로 가져가면 됩니다 (오프라인, 설치 없음)
-dist/nexus-aix.xlsm  엑셀판 (버튼으로 불러오기 → 계획 → 완료 보고서)
-dist/nexus-aix-module.bas  엑셀판 매크로 원본 (매크로가 사라졌을 때 다시 넣는 용도)
+dist/nxaix.html     이 파일 하나만 PC로 가져가면 됩니다 (오프라인, 설치 없음)
+dist/nxaix.xlsm     엑셀판 (버튼으로 불러오기 → 계획 → 완료 보고서)
+dist/nxaix-module.bas 엑셀판 매크로 원본 (매크로가 사라졌을 때 다시 넣는 용도)
 docs/samples/       예제 보고서 (가상 데이터)
 src/                엔진 소스 (core, parse, analyze, plan, verify, render, app.html)
 test/               가상 AIX 출력 생성기, 예제 입력, 자동 테스트
-build.js            src → dist/nexus-aix.html, 예제 보고서 생성
+build.js            src → dist/nxaix.html, 예제 보고서 생성
 ```
 
 ## 사용 순서
@@ -113,21 +113,21 @@ build.js            src → dist/nexus-aix.html, 예제 보고서 생성
 LPAR, VIOS, 클러스터의 **모든 노드**에서 root로 실행합니다. VIOS는 padmin으로 들어가 `oem_setup_env`를 친 뒤 실행합니다.
 
 ```bash
-ksh collect.sh > /tmp/nexus_aix_$(hostname).txt 2>&1
+ksh collect.sh > /tmp/nxaix_$(hostname).txt 2>&1
 ```
 
 - 보통 1~2분 걸립니다. 출력 파일은 수백 KB 정도입니다.
-- `collect.sh`는 `dist/nexus-aix.html` 화면의 "collect.sh 내려받기" 버튼으로도 받을 수 있습니다.
+- `collect.sh`는 `dist/nxaix.html` 화면의 "collect.sh 내려받기" 버튼으로도 받을 수 있습니다.
 - 환경 변수로 일부를 건너뛸 수 있습니다.
-  - `NEXUS_AIX_NO_GPFS=1`: GPFS가 응답하지 않을 때
-  - `NEXUS_AIX_NO_ORACLE=1`: `su - grid` 조회를 하고 싶지 않을 때
-  - `NEXUS_AIX_ORA_DIRS="/oradata /u01"`: raw 장치 링크를 찾을 디렉터리
-  - `NEXUS_AIX_NO_PRTCONF=1`: prtconf가 느릴 때
+  - `NXAIX_NO_GPFS=1`: GPFS가 응답하지 않을 때
+  - `NXAIX_NO_ORACLE=1`: `su - grid` 조회를 하고 싶지 않을 때
+  - `NXAIX_ORA_DIRS="/oradata /u01"`: raw 장치 링크를 찾을 디렉터리
+  - `NXAIX_NO_PRTCONF=1`: prtconf가 느릴 때
 - collect.sh를 못 돌리는 경우에는 `lspv`, `lsvg`, `lsattr -El hdiskN` … 같은 명령을 직접 친 터미널 화면을 통째로 붙여 넣어도 읽습니다. 다만 빠진 정보만큼 계획이 덜 정확해지고, 보고서의 "수집 누락" 칸에 무엇이 빠졌는지 나옵니다.
 
 ### 2. 계획 만들기
 
-1. 결과 파일들을 PC로 가져와서 `dist/nexus-aix.html`을 브라우저(Edge, Chrome)로 엽니다. 인터넷 연결은 필요 없고, 파일은 브라우저 밖으로 나가지 않습니다.
+1. 결과 파일들을 PC로 가져와서 `dist/nxaix.html`을 브라우저(Edge, Chrome)로 엽니다. 인터넷 연결은 필요 없고, 파일은 브라우저 밖으로 나가지 않습니다.
 2. **1. 계획 만들기** 탭에 파일을 모두 끌어다 놓고 **분석하고 계획 만들기**를 누릅니다.
 3. 보고서 맨 위의 판정과 "위험" 표부터 봅니다. "높음" 항목은 진행 전에 해결해야 합니다.
 4. "신규 LUN 요청서" 표를 스토리지 담당자에게 보냅니다. **표 복사 (엑셀용)** 버튼을 누르면 엑셀에 붙여 넣을 수 있는 형태로 복사됩니다.
@@ -176,11 +176,11 @@ ksh collect.sh > /tmp/nexus_aix_$(hostname).txt 2>&1
 
 결과는 통과·경고·실패로 나오고, 맨 아래에 서명 칸이 있습니다.
 
-## 엑셀판 (nexus-aix.xlsm)
+## 엑셀판 (nxaix.xlsm)
 
 엑셀 안에서 전부 처리하고 싶을 때 씁니다.
 
-1. `dist/nexus-aix.xlsm`을 PC에 복사하고 엽니다. 메일이나 인터넷으로 받은 파일이면 매크로가 막혀 있습니다. 파일을 닫고 탐색기에서 오른쪽 클릭 → 속성 → **차단 해제** 체크 후 다시 열어 **콘텐츠 사용**을 누르세요.
+1. `dist/nxaix.xlsm`을 PC에 복사하고 엽니다. 메일이나 인터넷으로 받은 파일이면 매크로가 막혀 있습니다. 파일을 닫고 탐색기에서 오른쪽 클릭 → 속성 → **차단 해제** 체크 후 다시 열어 **콘텐츠 사용**을 누르세요.
 2. **안내** 시트에서 **① 이관 전 파일 불러오기**를 눌러 collect.sh 결과 파일을 모두 고릅니다. 파일은 `이관전입력` 시트에 한 줄씩 들어갑니다. 직접 붙여 넣으려면 그 시트의 A4 셀에 붙여 넣으세요.
 3. **② 계획 만들기**를 누르면 이 통합문서에 요약, 분석, 계획, LUN요청서, 런북 등 시트가 생깁니다.
 4. 작업 후 다시 수집해서 **③ 이관 후 파일 불러오기** → **④ 완료 보고서 만들기**를 누르면 `완료_` 로 시작하는 시트들이 생깁니다.
@@ -188,10 +188,10 @@ ksh collect.sh > /tmp/nexus_aix_$(hostname).txt 2>&1
 
 동작 방식과 제약:
 
-- **분석 엔진**: nexus-aix.html과 같은 엔진이 숨김 시트(`_engine`)에 들어 있습니다. 매크로가 이 엔진을 PC의 Microsoft Edge(없으면 Chrome)로 화면 없이 실행합니다. 임시 폴더(`%TEMP%\nexus-aix`)에 파일을 쓰고 읽을 뿐이며, 인터넷으로 아무것도 보내지 않습니다.
-- **보안 정책**: 회사 보안 정책이 "Office 매크로 차단" 또는 "Office에서 다른 프로그램 실행 차단"(Microsoft Defender ASR 규칙 등)을 켜 두었다면 동작하지 않거나 백신이 경고할 수 있습니다. 매크로가 브라우저를 백그라운드로 띄우고 임시 파일을 쓰는 동작이 그런 규칙에 걸리기 쉽기 때문입니다. 그때는 nexus-aix.html의 **엑셀로 저장**을 쓰세요. 결과 파일은 같습니다.
+- **분석 엔진**: nxaix.html과 같은 엔진이 숨김 시트(`_engine`)에 들어 있습니다. 매크로가 이 엔진을 PC의 Microsoft Edge(없으면 Chrome)로 화면 없이 실행합니다. 임시 폴더(`%TEMP%\nxaix`)에 파일을 쓰고 읽을 뿐이며, 인터넷으로 아무것도 보내지 않습니다.
+- **보안 정책**: 회사 보안 정책이 "Office 매크로 차단" 또는 "Office에서 다른 프로그램 실행 차단"(Microsoft Defender ASR 규칙 등)을 켜 두었다면 동작하지 않거나 백신이 경고할 수 있습니다. 매크로가 브라우저를 백그라운드로 띄우고 임시 파일을 쓰는 동작이 그런 규칙에 걸리기 쉽기 때문입니다. 그때는 nxaix.html의 **엑셀로 저장**을 쓰세요. 결과 파일은 같습니다.
 - **지원 범위**: Mac용 Excel, 웹용 Excel에서는 매크로가 동작하지 않습니다.
-- **매크로가 사라졌을 때**: Alt+F11 → 파일 → 파일 가져오기로 `dist/nexus-aix-module.bas`를 넣고 `.xlsm`으로 저장하세요.
+- **매크로가 사라졌을 때**: Alt+F11 → 파일 → 파일 가져오기로 `dist/nxaix-module.bas`를 넣고 `.xlsm`으로 저장하세요.
 - **검증 범위**: 이 엑셀판은 실제 Excel이 없는 환경에서 만들었습니다. 파일 구조는 openpyxl과 oletools(olevba)로 검사했고, 버튼 흐름은 Node에서 흉내 내어 시험했습니다. 실제 Excel에서는 아직 열어 보지 않았으니 처음 한 번은 예제 파일로 버튼이 동작하는지 확인해 주세요.
 
 ## 예제
@@ -264,14 +264,14 @@ npm run fixtures
 - `npm test`: 환경별 파싱·분석·계획·검증 테스트, 지저분한 붙여넣기, collect.sh 조회 전용 검사, 런북 시뮬레이터
 - `node test/runsim-all.js [-v]`: 런북을 처음부터 끝까지 가상 환경에서 실행하고 결과를 보여 줍니다 (아래 참고)
 - `node test/runsim-mutants.js`: 런북을 일부러 망가뜨려 시뮬레이터가 잡아내는지 확인합니다
-- `npm run build`: `dist/nexus-aix.html`, `dist/nexus-aix.xlsm`, `docs/samples/*`를 다시 만듭니다
+- `npm run build`: `dist/nxaix.html`, `dist/nxaix.xlsm`, `docs/samples/*`를 다시 만듭니다
 - `npm run fixtures`: `test/scenarios.js`를 고친 뒤 예제 입력 파일을 다시 만듭니다
 - 절차서 PPT 다시 만들기: `npm install --no-save pptxgenjs && node tools/make-deck.js` (이 스크립트에만 pptxgenjs가 필요합니다)
 
 엔진은 `src/*.js`(브라우저와 Node 공용, `globalThis.SANMIG`)입니다. `build.js`가 이 엔진을 다음 두 파일로 묶습니다.
 
-- `dist/nexus-aix.html`: 엔진에 `collect.sh`와 예제를 더해 `src/app.html`에 넣은 한 파일
-- `dist/nexus-aix.xlsm`: 엔진에 `src/excel/runner.js`를 더해 숨김 시트에 넣고, `src/excel/nexus-aix.bas` 매크로를 붙인 파일
+- `dist/nxaix.html`: 엔진에 `collect.sh`와 예제를 더해 `src/app.html`에 넣은 한 파일
+- `dist/nxaix.xlsm`: 엔진에 `src/excel/runner.js`를 더해 숨김 시트에 넣고, `src/excel/nxaix.bas` 매크로를 붙인 파일
 
 ### 런북 시뮬레이터
 

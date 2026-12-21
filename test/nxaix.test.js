@@ -78,9 +78,9 @@ test('GPFS: NSD stanza, mmadddisk, empty, restripe, mmdeldisk, tiebreaker', () =
   assert.deepEqual(A.newKeys, ['pure']);
   assert.deepEqual(kinds(A), ['gpfs-tb', 'gpfs-fs', 'gpfs-fs']);
   const c = allCmds(P);
-  assert.match(c, /mmcrnsd -F \/tmp\/nexus_aix_gpfs01_nsd\.stanza/);
+  assert.match(c, /mmcrnsd -F \/tmp\/nxaix_gpfs01_nsd\.stanza/);
   assert.match(c, /%nsd: device=\/dev\/hdisk\d+\n\s+nsd=gpfs01_n\d\d\n\s+servers=gpfsn1,gpfsn2\n\s+usage=dataAndMetadata\n\s+failureGroup=1\n\s+pool=system/);
-  assert.match(c, /mmadddisk gpfs01 -F \/tmp\/nexus_aix_gpfs01_nsd\.stanza/);
+  assert.match(c, /mmadddisk gpfs01 -F \/tmp\/nxaix_gpfs01_nsd\.stanza/);
   assert.match(c, /mmchdisk gpfs01 empty -d "nsd01;nsd02;nsd03;nsd04"/);
   assert.match(c, /mmrestripefs gpfs01 -r/);
   assert.match(c, /mmdeldisk gpfs01 "nsd01;nsd02;nsd03;nsd04"/);
@@ -259,7 +259,7 @@ test('xlsx: plan workbook has every sheet and the runbook commands', () => {
   const { P } = run(fixture('gpfs-ready'));
   const files = checkXlsx(S.planXlsx(P, { title: 'x' }), PLAN_SHEETS);
   const runbook = files['xl/worksheets/sheet8.xml'].toString('utf8');
-  assert.match(runbook, /mmadddisk gpfs01 -F \/tmp\/nexus_aix_gpfs01_nsd\.stanza/);
+  assert.match(runbook, /mmadddisk gpfs01 -F \/tmp\/nxaix_gpfs01_nsd\.stanza/);
   assert.match(runbook, /<dataValidation type="list"/, 'result column has a drop-down');
   assert.doesNotMatch(runbook, /<f>/, 'no formulas: commands are plain text');
 });
@@ -271,7 +271,7 @@ test('xlsx: verify workbook and text escaping', () => {
 });
 
 test('VBA: MS-OVBA compression and CMG/DPB/GC encryption round-trip', () => {
-  const samples = ['', 'a', 'abcabcabcabcabc', 'x'.repeat(9000), fs.readFileSync(path.join(__dirname, '..', 'src', 'excel', 'nexus-aix.bas'), 'latin1'), require('crypto').randomBytes(10000).toString('latin1')];
+  const samples = ['', 'a', 'abcabcabcabcabc', 'x'.repeat(9000), fs.readFileSync(path.join(__dirname, '..', 'src', 'excel', 'nxaix.bas'), 'latin1'), require('crypto').randomBytes(10000).toString('latin1')];
   for (const s of samples) {
     const b = Buffer.from(s, 'latin1');
     assert.ok(Buffer.from(vbaTools.decompress(vbaTools.compress(b))).equals(b), 'round-trip ' + s.length);
@@ -284,7 +284,7 @@ test('VBA: MS-OVBA compression and CMG/DPB/GC encryption round-trip', () => {
 });
 
 test('VBA: module source becomes pure ASCII with short lines', () => {
-  const src = vbaTools.asciiVba(fs.readFileSync(path.join(__dirname, '..', 'src', 'excel', 'nexus-aix.bas'), 'utf8'));
+  const src = vbaTools.asciiVba(fs.readFileSync(path.join(__dirname, '..', 'src', 'excel', 'nxaix.bas'), 'utf8'));
   assert.doesNotMatch(src, /[^\x00-\x7f]/);
   assert.ok(src.split('\r\n').every((l) => l.length < 1024));
   assert.match(src, /Public Sub MakePlan\(\)/);
@@ -309,7 +309,7 @@ test('Excel edition: button flow (sheet rows → run.html → engine → result 
   assert.match(r.error, /이관 후 입력/);
   // several hosts loaded as separate files keep their own names
   const rows = sim.sheetRows([f('gpfs-ready')].concat([{ name: 'second.txt', text: 'x\r\ny\r\n' }]));
-  assert.equal(rows.filter((l) => l.startsWith('### nexus-aix-file: ')).length, 2);
+  assert.equal(rows.filter((l) => l.startsWith('### nxaix-file: ')).length, 2);
   assert.equal(rows[rows.length - 1], 'y');
 });
 
@@ -417,13 +417,13 @@ test('analyze: warns when only some new LUNs are visible and auto pairs are a gu
 test('renamed from sanmig: old collections, input sheets and variables still work', () => {
   const oldText = fixture('lvm-ready');
   assert.match(oldText, /#@sanmig host /);
-  const newText = oldText.replace(/#@sanmig/g, '#@nexus-aix');
+  const newText = oldText.replace(/#@sanmig/g, '#@nxaix');
   const cmds = (text) => JSON.stringify(S.plan(S.analyze(S.parse([{ name: 'x.txt', text }]))).steps);
   assert.ok(cmds(oldText).length > 1000);
   assert.equal(cmds(newText), cmds(oldText), 'both markers give the same runbook');
-  for (const n of ['sanmig_db01_20261201.txt', 'nexus_aix_db01_20261201.txt', 'nexus-aix_db01.txt']) assert.equal(S.parse([{ name: n, text: '#@sanmig cmd: lspv\nhdisk0 00c1 rootvg active\n#@sanmig end rc=0\n' }])[0].name, 'db01', n);
+  for (const n of ['sanmig_db01_20261201.txt', 'nxaix_db01_20261201.txt']) assert.equal(S.parse([{ name: n, text: '#@sanmig cmd: lspv\nhdisk0 00c1 rootvg active\n#@sanmig end rc=0\n' }])[0].name, 'db01', n);
   const rows = sim.sheetRows([{ name: 'a.txt', text: 'x\ny' }]);
-  assert.equal(sim.inputBlocks(rows.map((l) => l.replace('### nexus-aix-file: ', '### sanmig-file: ')), 'before'), sim.inputBlocks(rows, 'before'));
+  assert.equal(sim.inputBlocks(rows.map((l) => l.replace('### nxaix-file: ', '### sanmig-file: ')), 'before'), sim.inputBlocks(rows, 'before'));
   const sh = fs.readFileSync(path.join(__dirname, '..', 'collect.sh'), 'utf8');
-  for (const k of ['NO_GPFS', 'NO_ORACLE', 'NO_PRTCONF', 'ORA_DIRS']) assert.ok(sh.includes('${NEXUS_AIX_' + k + ':-$SANMIG_' + k + '}'), k);
+  for (const k of ['NO_GPFS', 'NO_ORACLE', 'NO_PRTCONF', 'ORA_DIRS']) assert.ok(sh.includes('${NXAIX_' + k + ':-$SANMIG_' + k + '}'), k);
 });
